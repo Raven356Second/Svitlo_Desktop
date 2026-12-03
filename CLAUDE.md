@@ -1,0 +1,64 @@
+# Svitlo_Desktop
+
+## Purpose
+A WPF desktop app plus an ASP.NET Core Web API.
+- The desktop app reads the electricity shutdown schedule that DTEK Kyiv Region publishes at https://www.dtek-krem.com.ua/ua/shutdowns.
+- It shows the schedule for the power queue the user selected.
+- Signed-in users send each fetched schedule to the API.
+- The API stores every changed version in SQL Server. Versions are shared by all users.
+- The desktop app shows how a day's shutdown intervals changed: added time in **red**, removed time in **green**, and a change between Definite and Possible outages in orange.
+- Users who don't sign in, or can't reach the API, get limited mode: a live view with no saving or history.
+
+Full requirements, including the decisions log: [docs/requirements.md](docs/requirements.md).
+
+## Solution layout
+- `Svitlo_Desktop`: WPF, `net10.0-windows`. MVVM with CommunityToolkit.Mvvm, DI through Microsoft.Extensions.Hosting.
+  - Fetches the page with WebView2.
+  - Talks to the API only, through a typed `HttpClient` behind an interface.
+  - Has **no EF Core, no SQL packages and no connection string**.
+- `Svitlo_Api`: ASP.NET Core Web API, .NET 10.
+  - The only project that uses EF Core and SQL Server: LocalDB in Development, a LAN SQL Server with integrated security in Production.
+  - Handles accounts: `PasswordHasher` hashing, JWT access tokens, rotating refresh tokens.
+  - Prunes old data with a hosted service.
+- `Svitlo_Core`, `net10.0`, pure logic: parser, interval merge, content hash, diff. Used by both apps.
+- `Svitlo_Contracts`, `net10.0`: request and response DTOs only.
+- `Svitlo_Desktop.Tests` and `Svitlo_Api.Tests`: xUnit test projects.
+
+Folders inside `Svitlo_Desktop`:
+- `Models/`
+- `Services/`: fetcher, API client, token store, local settings
+- `ViewModels/`
+- `Views/`
+- `Converters/`
+
+Folders inside `Svitlo_Api`:
+- `Data/`: `DbContext`, entities, `Migrations/`
+- `Endpoints/`
+- `Services/`
+
+## Commands
+```powershell
+dotnet build Svitlo_Desktop.slnx
+dotnet test Svitlo_Desktop.slnx
+dotnet run --project Svitlo_Api
+dotnet run --project Svitlo_Desktop
+dotnet ef migrations add <Name> --project Svitlo_Api
+dotnet ef database update --project Svitlo_Api
+dotnet ef migrations script --idempotent --project Svitlo_Api
+```
+- `dotnet ef database update` is for the Development LocalDB only.
+- Production migrations are applied by the deployment step, using the idempotent script.
+- `dotnet ef` needs the tool installed: `dotnet tool install --global dotnet-ef`.
+
+## Rules
+- Follow the `dotnet-code-conventions` skill for all C#: explicit types instead of `var` (except `new` expressions), braces on every `if`/`else`, one type per file, `DisplayName` on every test, and reuse of existing methods. Put shared logic in `Svitlo_Core`; never copy it between projects.
+- Before any commit, push or merge, run the `independent-code-review` skill. It uses the project `code-reviewer` agent in `.claude/agents/`.
+- Desktop code-behind holds only view concerns, such as hosting WebView2. Keep WebView2 behind `IScheduleSource`, so the parser, diff and API client can be tested without a browser.
+- Schedule dates and interval times are wall-clock times in the Europe/Kyiv time zone. All timestamps are stored in UTC. Version order comes from the server's `Version` column, never from client clocks.
+- Never try to bypass or spoof the site's bot protection. If a check page appears, show the page to the user and let them complete it.
+- Never commit secrets: no SQL credentials and no JWT signing key in any `appsettings*.json`.
+- Never disable TLS certificate validation.
+- Never log passwords, tokens or `Authorization` headers.
+- The desktop app stores only the refresh token, encrypted with DPAPI.
+- Take the account identity from the access token, never from the request body.
+- Update `docs/requirements.md` before writing code for non-trivial features.

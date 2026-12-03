@@ -1,0 +1,27 @@
+﻿<Window x:Class="Svitlo_Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        mc:Ignorable="d"
+        Title="Svitlo – PT-2 WebView2 spike" Height="760" Width="1100">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="200" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="6">
+            <Button Content="Run with panel hidden (30 s)" Padding="8,2" Margin="0,0,6,0" Click="RunHidden_Click" />
+            <Button Content="Run with panel visible (180 s)" Padding="8,2" Margin="0,0,6,0" Click="RunVisible_Click" />
+            <Button Content="Show / hide panel" Padding="8,2" Click="TogglePanel_Click" />
+        </StackPanel>
+
+        <wv2:WebView2 x:Name="Browser" Grid.Row="1" />
+
+        <TextBox x:Name="LogBox" Grid.Row="2" IsReadOnly="True" FontFamily="Consolas"
+                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" />
+    </Grid>
+</Window>
