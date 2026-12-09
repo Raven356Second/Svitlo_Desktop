@@ -14,6 +14,29 @@ namespace Svitlo_Desktop.Tests.Core
             Assert.Equal(expected, DayGrid.FormatBoundary(boundary));
         }
 
+        [Theory(DisplayName = "Rejects cell boundaries outside 0 to 48")]
+        [InlineData(-1)]
+        [InlineData(49)]
+        public void Boundary_OutOfRange_Throws(int boundary)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => DayGrid.FormatBoundary(boundary));
+            Assert.Throws<ArgumentOutOfRangeException>(() => DayGrid.ToTimeOfDay(boundary));
+        }
+
+        [Theory(DisplayName = "Returns the Unix timestamp of Kyiv midnight in winter and summer time")]
+        [InlineData(2026, 12, 3, 1796248800)]
+        [InlineData(2026, 10, 25, 1792875600)]
+        public void StartOfDayUnixSeconds_ReturnsKyivMidnight(int year, int month, int day, long expected)
+        {
+            Assert.Equal(expected, KyivTime.StartOfDayUnixSeconds(new DateOnly(year, month, day)));
+        }
+
+        [Fact(DisplayName = "Rejects dates before 1970 when computing the Kyiv midnight timestamp")]
+        public void StartOfDayUnixSeconds_BeforeEpoch_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => KyivTime.StartOfDayUnixSeconds(new DateOnly(1969, 12, 31)));
+        }
+
         [Fact(DisplayName = "Uses the Kyiv date for a fetch shortly after Kyiv midnight, while UTC is still on the previous day")]
         public void Today_AfterKyivMidnight_ReturnsKyivDate()
         {

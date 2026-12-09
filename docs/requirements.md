@@ -331,6 +331,12 @@ Acceptance criteria:
 - Given an unknown slot value, When parsed, Then that queue's day fails with an error naming the value and hour. Other days and queues are unaffected.
 - Given missing hour keys, When parsed, Then that day fails. Missing hours are never treated as On.
 - Given a Unix-timestamp day key, When parsed, Then the ScheduleDate is its calendar date in Europe/Kyiv.
+- Given a day key that is not 00:00 Europe/Kyiv, has leading zeros or is outside the supported date range, When parsed, Then that day fails with an error. Other days are unaffected.
+- Given the same (queue, date) more than once in the data (a repeated day key or a repeated queue key within a day), When parsed, Then every copy is dropped, valid or not, and one duplicate error is reported, so one submission never yields two results, or a silently chosen one, for a (Queue, ScheduleDate).
+- Given an hour key outside 1–24, with leading zeros, or repeated, When parsed, Then that queue's day fails.
+- Given `today` missing, not a number or out of range, When parsed, Then `today` is empty and the days are still parsed.
+- Given any malformed input, When parsed, Then the parser throws nothing other than `ScheduleFormatException` (for text that is not JSON or has no `data` object).
+- Error messages may contain raw key text from the input. The API encodes or truncates them before writing them to logs or responses.
 - Given no entry for the selected queue, When the desktop app shows the data, Then the status bar says that no data was found for that queue.
 Related interactions: #3, #31
 
@@ -361,8 +367,10 @@ Requirement: After a successful fetch, a signed-in desktop app shall send the ra
 | RecordedAtUtc | Server `SYSUTCDATETIME()` at insert |
 | FetchedAtUtc | Client |
 | SiteUpdatedAt | Parsed `update` |
-| ContentHash | Computed by the API |
+| ContentHash | Computed by the API (format below) |
 | CreatedByUserId | From the access token, never from the request body |
+
+ContentHash format (stored, so it must never change): each interval is written as `{StartCell}-{EndCell}-{Code};`. Cells are 0–48 in invariant digits. Code is `D` for Definite and `P` for Possible. Entries are sorted by StartCell, then EndCell, then Code. The hash is the lowercase hex SHA-256 of the UTF-8 text. A day with no intervals hashes the empty string. A unit test pins known values.
 
 Stale check (PT-1 confirmed that `update` is comparable):
 - `update` is parsed as `dd.MM.yyyy HH:mm` in Europe/Kyiv and stored in SiteUpdatedAt.

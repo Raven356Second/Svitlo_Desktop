@@ -35,6 +35,19 @@ namespace Svitlo_Desktop.Tests.Core
             Assert.NotEqual(empty, withOutage);
         }
 
+        [Fact(DisplayName = "Keeps the stored hash format stable: fixed kind codes, sorted 'start-end-code;' entries")]
+        public void Compute_KnownIntervals_MatchesPinnedHash()
+        {
+            ShutdownInterval[] intervals =
+            {
+                new ShutdownInterval(40, 44, CellState.Possible),
+                new ShutdownInterval(2, 6, CellState.Definite),
+            };
+
+            Assert.Equal("fc074476fb4f4d7d1a7b2741bdd44a398bb59c6d0a6e07c0980449e588fb4620", ContentHasher.Compute(intervals));
+            Assert.Equal("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", ContentHasher.Compute(Array.Empty<ShutdownInterval>()));
+        }
+
         [Fact(DisplayName = "Gives the same hash for a day given as cells and as its merged intervals")]
         public void Compute_CellsAndIntervals_SameHash()
         {

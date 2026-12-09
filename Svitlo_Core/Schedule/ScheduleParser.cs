@@ -42,24 +42,30 @@ namespace Svitlo_Core.Schedule
 
                 List<DaySchedule> days = new List<DaySchedule>();
                 List<DayParseError> errors = new List<DayParseError>();
+                Dictionary<(string Queue, DateOnly Date), int> occurrences = new Dictionary<(string Queue, DateOnly Date), int>();
                 foreach (JsonProperty dayProperty in data.EnumerateObject())
                 {
-                    ParseDay(dayProperty, days, errors);
+                    ParseDay(dayProperty, days, errors, occurrences);
                 }
 
-                return new ParsedSchedule(days, errors, ReadUpdate(root), ReadToday(root));
+                IReadOnlyList<DaySchedule> uniqueDays = RemoveDuplicates(days, errors, occurrences);
+                return new ParsedSchedule(uniqueDays, errors, ReadUpdate(root), ReadToday(root));
             }
         }
 
-        private static void ParseDay(JsonProperty dayProperty, List<DaySchedule> days, List<DayParseError> errors)
+        private static void ParseDay(
+            JsonProperty dayProperty,
+            List<DaySchedule> days,
+            List<DayParseError> errors,
+            Dictionary<(string Queue, DateOnly Date), int> occurrences)
         {
-            if (!long.TryParse(dayProperty.Name, NumberStyles.None, CultureInfo.InvariantCulture, out long dayTimestamp))
+            string? keyError = TryReadDayKey(dayProperty.Name, out DateOnly date);
+            if (keyError != null)
             {
-                errors.Add(new DayParseError(null, null, "Day key \"" + dayProperty.Name + "\" is not a Unix timestamp."));
+                errors.Add(new DayParseError(null, null, keyError));
                 return;
             }
 
-            DateOnly date = KyivTime.DateFromUnixSeconds(dayTimestamp);
             if (dayProperty.Value.ValueKind != JsonValueKind.Object)
             {
                 errors.Add(new DayParseError(null, date, "Day " + dayProperty.Name + " is not an object."));
@@ -75,6 +81,9 @@ namespace Svitlo_Core.Schedule
                     continue;
                 }
 
+                occurrences.TryGetValue((queue, date), out int seenBefore);
+                occurrences[(queue, date)] = seenBefore + 1;
+
                 string? error = TryParseHours(queueProperty.Value, out CellState[] cells);
                 if (error != null)
                 {
@@ -84,6 +93,60 @@ namespace Svitlo_Core.Schedule
 
                 days.Add(new DaySchedule(queue, date, cells));
             }
+        }
+
+        /// <summary>
+        /// Reads a day key: the Unix timestamp of 00:00 Europe/Kyiv on the schedule date, written without leading zeros.
+        /// Returns an error message, or null on success.
+        /// </summary>
+        private static string? TryReadDayKey(string key, out DateOnly date)
+        {
+            date = default;
+            if (!TryParseCanonicalNumber(key, out long unixSeconds))
+            {
+                return "Day key \"" + key + "\" is not a Unix timestamp.";
+            }
+
+            if (!KyivTime.TryDateFromUnixSeconds(unixSeconds, out date))
+            {
+                return "Day key \"" + key + "\" is out of range.";
+            }
+
+            if (KyivTime.StartOfDayUnixSeconds(date) != unixSeconds)
+            {
+                return "Day key \"" + key + "\" is not 00:00 in Europe/Kyiv.";
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Drops every queue and date that occurs more than once in the data, whether or not its copies parsed, and reports
+        /// one error for each, so that one set of data never yields two results, or a silently chosen one, for a queue and date.
+        /// </summary>
+        private static IReadOnlyList<DaySchedule> RemoveDuplicates(
+            List<DaySchedule> days,
+            List<DayParseError> errors,
+            Dictionary<(string Queue, DateOnly Date), int> occurrences)
+        {
+            foreach (KeyValuePair<(string Queue, DateOnly Date), int> entry in occurrences)
+            {
+                if (entry.Value > 1)
+                {
+                    errors.Add(new DayParseError(entry.Key.Queue, entry.Key.Date, "The data has " + entry.Value + " entries for this queue and date."));
+                }
+            }
+
+            return days.Where(day => occurrences[(day.Queue, day.Date)] == 1).ToList();
+        }
+
+        /// <summary>
+        /// Parses a non-negative whole number written in plain invariant digits without leading zeros or signs.
+        /// </summary>
+        private static bool TryParseCanonicalNumber(string text, out long value)
+        {
+            return long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out value)
+                && value.ToString(CultureInfo.InvariantCulture) == text;
         }
 
         /// <summary>
@@ -100,11 +163,18 @@ namespace Svitlo_Core.Schedule
             bool[] seen = new bool[DayGrid.HoursPerDay + 1];
             foreach (JsonProperty hourProperty in hours.EnumerateObject())
             {
-                if (!int.TryParse(hourProperty.Name, NumberStyles.None, CultureInfo.InvariantCulture, out int hour)
-                    || hour < 1
-                    || hour > DayGrid.HoursPerDay)
+                if (!TryParseCanonicalNumber(hourProperty.Name, out long hourNumber)
+                    || hourNumber < 1
+                    || hourNumber > DayGrid.HoursPerDay)
                 {
                     return "Unknown hour key \"" + hourProperty.Name + "\".";
+                }
+
+                int hour = (int)hourNumber;
+
+                if (seen[hour])
+                {
+                    return "Hour " + hour + " appears more than once.";
                 }
 
                 string? value = hourProperty.Value.ValueKind == JsonValueKind.String ? hourProperty.Value.GetString() : null;
@@ -196,12 +266,15 @@ namespace Svitlo_Core.Schedule
 
         private static DateOnly? ReadToday(JsonElement root)
         {
-            if (!root.TryGetProperty("today", out JsonElement today) || !today.TryGetInt64(out long unixSeconds))
+            if (!root.TryGetProperty("today", out JsonElement today)
+                || today.ValueKind != JsonValueKind.Number
+                || !today.TryGetInt64(out long unixSeconds)
+                || !KyivTime.TryDateFromUnixSeconds(unixSeconds, out DateOnly date))
             {
                 return null;
             }
 
-            return KyivTime.DateFromUnixSeconds(unixSeconds);
+            return date;
         }
     }
 }

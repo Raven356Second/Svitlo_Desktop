@@ -17,7 +17,7 @@ namespace Svitlo_Core.Schedule
                 throw new ArgumentOutOfRangeException(nameof(endCell), endCell, "The end cell must be after the start cell and at most " + DayGrid.CellsPerDay + ".");
             }
 
-            if (kind == CellState.On)
+            if (kind != CellState.Definite && kind != CellState.Possible)
             {
                 throw new ArgumentException("An outage interval must be Definite or Possible.", nameof(kind));
             }

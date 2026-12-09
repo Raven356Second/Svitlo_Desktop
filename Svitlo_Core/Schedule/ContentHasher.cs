@@ -20,7 +20,7 @@ namespace Svitlo_Core.Schedule
             IEnumerable<ShutdownInterval> ordered = intervals
                 .OrderBy(interval => interval.StartCell)
                 .ThenBy(interval => interval.EndCell)
-                .ThenBy(interval => interval.Kind);
+                .ThenBy(interval => KindCode(interval.Kind));
 
             StringBuilder canonical = new StringBuilder();
             foreach (ShutdownInterval interval in ordered)
@@ -29,12 +29,29 @@ namespace Svitlo_Core.Schedule
                     .Append('-')
                     .Append(interval.EndCell.ToString(CultureInfo.InvariantCulture))
                     .Append('-')
-                    .Append(interval.Kind.ToString())
+                    .Append(KindCode(interval.Kind))
                     .Append(';');
             }
 
             byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToString()));
             return Convert.ToHexStringLower(hash);
+        }
+
+        /// <summary>
+        /// Fixed codes for the outage kinds. Hashes are stored in the database, so these must never change,
+        /// even if the enum members are renamed.
+        /// </summary>
+        private static char KindCode(CellState kind)
+        {
+            switch (kind)
+            {
+                case CellState.Definite:
+                    return 'D';
+                case CellState.Possible:
+                    return 'P';
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(kind), kind, "Only Definite and Possible outages are hashed.");
+            }
         }
 
         /// <summary>
