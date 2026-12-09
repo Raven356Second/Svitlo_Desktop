@@ -37,6 +37,17 @@ namespace Svitlo_Desktop.Tests.Core
             Assert.Throws<ArgumentOutOfRangeException>(() => KyivTime.StartOfDayUnixSeconds(new DateOnly(1969, 12, 31)));
         }
 
+        [Fact(DisplayName = "Converts an instant to Kyiv wall-clock time, in winter (UTC+2) and in summer (UTC+3)")]
+        public void WallClock_WinterAndSummer_ReturnsKyivTime()
+        {
+            DateTime winter = KyivTime.WallClock(new DateTimeOffset(2026, 12, 2, 22, 30, 0, TimeSpan.Zero));
+            DateTime summer = KyivTime.WallClock(new DateTimeOffset(2026, 7, 1, 9, 0, 0, TimeSpan.Zero));
+
+            Assert.Equal(new DateTime(2026, 12, 3, 0, 30, 0), winter);
+            Assert.Equal(new DateTime(2026, 7, 1, 12, 0, 0), summer);
+            Assert.Equal(DateTimeKind.Unspecified, winter.Kind);
+        }
+
         [Fact(DisplayName = "Uses the Kyiv date for a fetch shortly after Kyiv midnight, while UTC is still on the previous day")]
         public void Today_AfterKyivMidnight_ReturnsKyivDate()
         {

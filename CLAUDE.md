@@ -33,22 +33,27 @@ Folders inside `Svitlo_Desktop`:
 
 Folders inside `Svitlo_Api`:
 - `Data/`: `DbContext`, entities, `Migrations/`
-- `Endpoints/`
+- `Endpoints/`: minimal API route groups
+- `Infrastructure/`: middleware, exception handling, rate-limit policies
 - `Services/`
 
 ## Commands
 ```powershell
+dotnet tool restore
 dotnet build Svitlo_Desktop.slnx
 dotnet test Svitlo_Desktop.slnx
+dotnet test Svitlo_Desktop.slnx --filter "Category!=LocalDb"
 dotnet run --project Svitlo_Api
 dotnet run --project Svitlo_Desktop
-dotnet ef migrations add <Name> --project Svitlo_Api
+dotnet ef migrations add <Name> --project Svitlo_Api --output-dir Data/Migrations
 dotnet ef database update --project Svitlo_Api
 dotnet ef migrations script --idempotent --project Svitlo_Api
 ```
-- `dotnet ef database update` is for the Development LocalDB only.
-- Production migrations are applied by the deployment step, using the idempotent script.
-- `dotnet ef` needs the tool installed: `dotnet tool install --global dotnet-ef`.
+- `dotnet tool restore` installs the repository's `dotnet-ef` 10 from `dotnet-tools.json`. A global `dotnet-ef` of an older version does not work with EF Core 10.
+- `dotnet ef` always targets the Development LocalDB. `dotnet ef database update` is for Development only.
+- Production migrations are applied by the deployment step, using the idempotent script. See [docs/operations.md](docs/operations.md).
+- The `Category=LocalDb` tests need SQL Server LocalDB. The filter above skips them.
+- The API reads `Jwt:SigningKey` from user secrets or an environment variable. Without one, Development uses a random key per run.
 
 ## Rules
 - Follow the `dotnet-code-conventions` skill for all C#: explicit types instead of `var` (except `new` expressions), braces on every `if`/`else`, one type per file, `DisplayName` on every test, and reuse of existing methods. Put shared logic in `Svitlo_Core`; never copy it between projects.

@@ -663,6 +663,53 @@ Acceptance criteria:
 - Given the procedure runs, When it finishes, Then the new password does not appear in the console history, any log or any file.
 Related interactions: #36
 
+### FR-29 API design decisions (implementation of FR-2, FR-9, FR-10, FR-19–FR-24, FR-27, FR-28)
+These choices fill gaps the requirements above leave open. Reviewers may object.
+
+**Routes** (minimal APIs in `Svitlo_Api/Endpoints`; JSON; errors as RFC 7807 problem details):
+
+| Method and route | Auth | Result |
+|---|---|---|
+| `GET /health` | anonymous | 200 `{status:"Healthy"}`, or 503 with the reason ("Database schema mismatch", "Database unavailable") |
+| `POST /api/v1/auth/register` | anonymous, 5/hour per IP | 200 tokens; 400 rule broken; 409 login taken |
+| `POST /api/v1/auth/sign-in` | anonymous, 10/min per IP | 200 tokens; 401 "Login or password is incorrect" (also for unknown or locked logins) |
+| `POST /api/v1/auth/refresh` | anonymous (the refresh token is the credential) | 200 new tokens; 401 |
+| `POST /api/v1/auth/sign-out` | anonymous (the refresh token is the credential) | 204, also when the token is unknown |
+| `POST /api/v1/auth/change-password` | token, 10/min per account | 204; 400 wrong current password or rule broken |
+| `POST /api/v1/schedules` | token, 6/min per account | 200 one result per (Queue, ScheduleDate); 413 over 1 MB |
+| `GET /api/v1/queues/{queue}/dates` | token | dates newest first |
+| `GET /api/v1/queues/{queue}/dates/{date}/versions` | token | version summaries in `Version` order |
+| `GET /api/v1/queues/{queue}/dates/{date}/versions/{version}` | token | one version with its intervals; 404 |
+| `GET` / `PUT /api/v1/settings/queue` | token | the account's queue (null when none); 400 for an unknown queue |
+
+An unknown queue in a route gives 400. Rate limits are configurable under `RateLimits:*`.
+
+**Submission results** are Saved, Unchanged, Stale, ParseError, or Failed (the FR-20 conflict persisted after 3 attempts).
+
+**Stored intervals** use cells: `StartCell` (0–47), `EndCell` (1–48) and `Kind` (1 Definite, 2 Possible), as in the hash format (FR-9). This keeps 24:00 representable.
+
+**Sessions.** Each sign-in or registration starts a session with a random `SessionId`. Every refresh token rotated from it keeps that id, and the access token carries it in the `sid` claim (`sub` is the account GUID). Change password (FR-27) revokes the refresh tokens of every other session. Sign-out revokes the presented token's session.
+
+**Reuse detection (refines Q26).** Only a token that was already exchanged for a new one (`UsedAtUtc` set) counts as reused, and revokes every session of the account. A token revoked by sign-out or a password change is just refused with 401. Otherwise the other PC's next refresh after a password change would also sign out the session that changed it. A used token presented again within 60 s is also only refused: it is most likely the client retrying after a lost response (Q18), and punishing it would sign the user out everywhere. Marking the old token used and saving the new one happen in one transaction.
+
+**Lockout counting (Q27).** Each password check first reserves an attempt with an atomic database update, and the password is checked only if the reservation succeeds. Parallel requests therefore get at most 5 password checks per lockout. The reservation that uses up the 5 attempts locks the account for 15 minutes; a correct password clears the count and the lock. Change password reserves an attempt in the same way, after checking the new password's rules, so a wrong current password counts towards the lockout. Change password has its own rate-limit bucket, 10 per minute per account, which uses the `RateLimits:SignInPerMinute` value.
+
+**Access tokens after revocation.** Sign-out, a password change, an administrator reset and reuse detection revoke refresh tokens only. An access token already issued keeps working until it expires, at most 15 minutes (Q26).
+
+**Site update time from clients (refines FR-9).** The stale check trusts the `update` time in the submitted data. A time more than 5 minutes ahead of the server's Kyiv time is ignored (stored as null, no stale check), so a forged future time cannot make every later real submission of the day stale. An account can still delay updates with a forged time up to the present until the site publishes a newer `update`. CreatedByUserId and the delete script in `docs/operations.md` are the remedy (Q25).
+
+**Authorization fallback.** Every endpoint requires a valid access token unless it is explicitly marked anonymous (health, register, sign-in, refresh, sign-out).
+
+**JWT signing key.** `Jwt:SigningKey`, base64, at least 32 bytes, from an environment variable or user secrets, never from a committed file. Without one, Development generates a random key per process and logs a warning (access tokens then stop working after a restart, and the client refreshes). Any other environment refuses to start. HS256 only; issuer, audience, lifetime and signature validated, 30 s clock skew.
+
+**HTTPS.** Plain-HTTP requests are rejected with 400 instead of redirected, so a client that sends a password over HTTP is not silently redirected. Kestrel's request body limit is 1 MB.
+
+**Schema check (FR-2).** Done on the first request to `/health` or `/api/*` and retried until it succeeds once, so an unreachable database at startup does not leave a wrong state.
+
+**Administrator tasks (FR-28, Q25)** are documented in `docs/operations.md`: `Svitlo_Api reset-password <login>` (reads the new password twice without echo) and the SQL script that deletes one account's versions.
+
+**Tests.** `Svitlo_Api.Tests` runs the API in `WebApplicationFactory` on an in-memory SQLite database created from the model, so it runs without SQL Server. The FR-20 concurrency tests and the migration test run on LocalDB and carry the trait `Category=LocalDb`.
+
 ## 5. Non-functional requirements
 
 - **NFR-1 UI responsiveness.** Fetching, parsing, API calls, sign-in and the health check shall run asynchronously. The UI thread shall not be blocked for more than 100 ms by any of them. Test: during a refresh and during the startup check, the window can be moved and the lists scrolled.

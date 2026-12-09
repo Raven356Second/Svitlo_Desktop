@@ -23,8 +23,15 @@ namespace Svitlo_Core.Schedule
         /// </summary>
         public static DateOnly Today(DateTimeOffset instant)
         {
-            DateTimeOffset kyiv = TimeZoneInfo.ConvertTime(instant, Zone);
-            return DateOnly.FromDateTime(kyiv.DateTime);
+            return DateOnly.FromDateTime(WallClock(instant));
+        }
+
+        /// <summary>
+        /// Returns the Europe/Kyiv wall-clock date and time of the given instant, with <see cref="DateTimeKind.Unspecified"/>.
+        /// </summary>
+        public static DateTime WallClock(DateTimeOffset instant)
+        {
+            return TimeZoneInfo.ConvertTime(instant, Zone).DateTime;
         }
 
         /// <summary>
