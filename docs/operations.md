@@ -86,3 +86,24 @@ COMMIT TRANSACTION;
 - It also removes expired refresh tokens.
 - Accounts and settings are never deleted.
 - An invalid `Retention:Days` turns pruning off and logs a warning.
+
+## 6. Desktop app configuration
+
+The desktop app reads `appsettings.json` next to `Svitlo_Desktop.exe`. It has no connection string and no secrets.
+
+- **API address:** set `Api:BaseUrl` to the API's https address, for example `https://svitlo-api.example.local/`. You can also set it per user or machine with the `Api__BaseUrl` environment variable. Without it, the app runs in limited mode with the banner "Server not configured".
+- **Certificate:** the API's TLS certificate must be trusted by the PC. The app never skips certificate validation.
+- **Files:** the app keeps its files under `%LocalAppData%\Svitlo_Desktop`:
+  - `settings.json`: the last selected queue
+  - `session.dat`: the refresh token, encrypted with DPAPI for the Windows user
+  - `WebView2\`: the browser data
+  - `logs\`: the log files
+
+  Deleting `session.dat` signs the user out on that PC.
+- **Event Log:** to log to the Windows Event Log instead of the files, set `Log:Sink` to `EventLog`. Then register the event source once, from an elevated PowerShell:
+
+  ```powershell
+  New-EventLog -LogName Application -Source Svitlo_Desktop
+  ```
+
+  If the source is missing, the app keeps logging to the files and writes a warning there.

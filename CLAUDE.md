@@ -54,6 +54,7 @@ dotnet ef migrations script --idempotent --project Svitlo_Api
 - Production migrations are applied by the deployment step, using the idempotent script. See [docs/operations.md](docs/operations.md).
 - The `Category=LocalDb` tests need SQL Server LocalDB. The filter above skips them.
 - The API reads `Jwt:SigningKey` from user secrets or an environment variable. Without one, Development uses a random key per run.
+- The desktop app connects to the local API (`https://localhost:7113/`) only with `DOTNET_ENVIRONMENT=Development`. Without it, `Api:BaseUrl` is empty and the app runs in limited mode ("Server not configured").
 
 ## Rules
 - Follow the `dotnet-code-conventions` skill for all C#: explicit types instead of `var` (except `new` expressions), braces on every `if`/`else`, one type per file, `DisplayName` on every test, and reuse of existing methods. Put shared logic in `Svitlo_Core`; never copy it between projects.

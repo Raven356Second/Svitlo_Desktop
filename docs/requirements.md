@@ -209,7 +209,7 @@ Related interactions: #12, #13, #15, #32, #34, #35
   - The WebView2 approach is confirmed.
   - FR-5 can read the data as soon as the schedule object exists, without waiting for `readyState=complete`. It polls the read script every 2 s until the timeout.
   - FR-6 (challenge panel) stays, because Incapsula may still challenge later or from other networks. It was not triggered in this run.
-- **Spike code:** it remains in MainWindow until FR-1 replaces it.
+- **Spike code:** replaced by the FR-1 main window and `ScheduleFetcher` (FR-30).
 
 ### FR-1 Desktop startup and composition
 Requirement: At startup the desktop app shall:
@@ -470,7 +470,7 @@ Related interactions: #9, #13, #31
 ### FR-15 Whole-day diff
 Requirement: When "Whole day" is selected, the desktop app shall compare Version 1 of the date with the latest version, using the FR-14 rules and legend.
 Acceptance criteria:
-- Given S1 10:00–12:00, S2 10:00–14:00 and S3 12:00–14:00, all Definite, When "Whole day" is selected, Then cells 20–23 are green, cells 24–27 are neutral Definite, and no cell is red.
+- Given S1 10:00–12:00, S2 10:00–14:00 and S3 12:00–14:00, all Definite, When "Whole day" is selected, Then cells 20–23 are green (removed since S1) and cells 24–27 are red (added since S1), whatever S2 held. (Corrected on 2026-12-09: the earlier text said "no cell is red", which contradicted the rule.)
 - Given an outage added in S2 and removed in S3, When "Whole day" is selected, Then those cells are unmarked.
 - Given S1 12:00–13:00 Definite and S3 12:00–13:00 Possible, When "Whole day" is selected, Then cells 24–25 show the kind-changed marker.
 - Given only one version, When "Whole day" is selected, Then no cell is marked and the note "Only one version recorded for this day" is shown.
@@ -709,6 +709,38 @@ An unknown queue in a route gives 400. Rate limits are configurable under `RateL
 **Administrator tasks (FR-28, Q25)** are documented in `docs/operations.md`: `Svitlo_Api reset-password <login>` (reads the new password twice without echo) and the SQL script that deletes one account's versions.
 
 **Tests.** `Svitlo_Api.Tests` runs the API in `WebApplicationFactory` on an in-memory SQLite database created from the model, so it runs without SQL Server. The FR-20 concurrency tests and the migration test run on LocalDB and carry the trait `Category=LocalDb`.
+
+### FR-30 Desktop design decisions (implementation of FR-1, FR-3–FR-6, FR-11–FR-17, FR-22–FR-27)
+These record how the desktop requirements are built. They change no requirement.
+
+**Configuration.**
+- `appsettings.json` holds `Api:BaseUrl` (empty, so a fresh install shows "Server not configured"), `Api:RequestTimeoutSeconds`, `Fetch:*` and `Log:Sink`.
+- `appsettings.Development.json` sets `Api:BaseUrl` to `https://localhost:7113/`, the API's Development address. Run with `DOTNET_ENVIRONMENT=Development`.
+- An administrator sets the production URL in `appsettings.json` next to the executable, or with the `Api__BaseUrl` environment variable.
+
+**Files under `%LocalAppData%\Svitlo_Desktop`:** `settings.json` (FR-26), `session.dat` (the DPAPI-encrypted refresh token, FR-23), `WebView2\` (FR-5) and `logs\` (NFR-4).
+
+**Services** (all behind interfaces, NFR-5):
+- `ISvitloApiClient` is the one interface for every API call (FR-25). Its implementation, `SvitloApiClient`, also holds the session:
+  - the access token in memory, and the refresh token in `ITokenStore` (`DpapiTokenStore`)
+  - on a 401 it renews the access token once and repeats the request (FR-23)
+  - requests rejected at the same time share one renewal, because the API refuses a refresh token that was already used
+- `SvitloApiClient` is a singleton, because it holds the session. It takes a new `HttpClient` from `IHttpClientFactory` (the named client `SvitloApi`) for each call. Each call has its own timeout: 5 s for `/health`, `Api:RequestTimeoutSeconds` for the rest.
+- API failures are reported as `ApiUnavailableException` (no connection, timeout, 503, untrusted certificate), `SessionExpiredException` (not signed in, or the refresh token was rejected) and `ApiRequestException` (any other error status, with the problem-details text). Only the first switches to limited mode case (a) (FR-17).
+- `IScheduleSource` is implemented by `ScheduleFetcher`, which drives an `IBrowserPage`. `WebView2BrowserPage` wraps the control that `MainWindow` hosts. The fetcher's polling, timeouts and challenge detection are therefore tested without WebView2.
+
+**Fetching (FR-5, FR-6).**
+- The fetcher navigates, then reads `DisconSchedule.fact` every 2 s until the page-load timeout.
+- A challenge is assumed when navigation has completed successfully and the next read still finds no schedule object. The fetcher then asks to show the panel and switches to the challenge timeout, counted from that moment.
+- A failed navigation before a challenge is shown ends the refresh with the error, except `OperationCanceled` and `ConnectionAborted`, which come from the app's own replaced navigation (PT-2).
+
+**Screens.** Sign in, Register and Change password are overlays inside the main window, not separate windows. The password boxes are read and cleared by code-behind, because `PasswordBox.Password` cannot be bound. This is a view concern.
+
+**What a refresh does when signed in.** Fetch, parse, submit all parsed days (Q22), then reload the dates and the history of the selected queue, and show its latest version. The status bar counts saved versions across all queues (FR-16).
+
+**Whole day (FR-15).** Version 1 is compared with the latest version using the FR-14 rules, so time that is an outage in the latest version and On in Version 1 is marked Added. The first FR-15 example contradicted this rule; the user chose to keep the rule and the example was corrected (2026-12-09).
+
+**Logging (NFR-4).** Serilog with a rolling file (`logs\svitlo-.log`, 10 MB, 5 files). With `Log:Sink` = `EventLog`, the `Microsoft.Extensions.Logging.EventLog` provider writes to the source "Svitlo_Desktop" when it exists. Otherwise the app logs to the file and writes a warning there.
 
 ## 5. Non-functional requirements
 
