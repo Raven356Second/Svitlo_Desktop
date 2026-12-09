@@ -180,6 +180,7 @@ Related interactions: #18, #34
   - There were 0 exceptions across 288 hours. This confirms `no` = Definite outage, `yes` = power on, `first` = outage in the first half and `second` = outage in the second half.
 - **Still open:** the meaning of `maybe`, `mfirst` and `msecond` comes from the legend (A2). It is checked again the first time one appears in real data, and the parser rejects unknown values (FR-7).
 - **Not yet done:** the user has not yet compared one hour against the page's visual legend.
+- **Fixture copy criterion:** met. `Svitlo_Desktop.Tests` copies `Fixtures/**/*.json` to its output, and `ScheduleParserFixtureTests` reads the fixture from there.
 
 ### PT-2 WebView2 spike (prerequisite)
 Requirement: Before FR-5 and FR-6 are fully built, a small spike shall load the page in WebView2 inside MainWindow and log:

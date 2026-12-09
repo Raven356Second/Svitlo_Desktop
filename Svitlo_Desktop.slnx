@@ -1,3 +1,5 @@
 <Solution>
+  <Project Path="Svitlo_Core/Svitlo_Core.csproj" />
+  <Project Path="Svitlo_Desktop.Tests/Svitlo_Desktop.Tests.csproj" />
   <Project Path="Svitlo_Desktop/Svitlo_Desktop.csproj" />
 </Solution>
