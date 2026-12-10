@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Svitlo_Api.Data;
+using Svitlo_Api.Services.Interfaces;
 
 namespace Svitlo_Api.Services
 {

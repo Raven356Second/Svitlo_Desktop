@@ -1,6 +1,6 @@
 namespace Svitlo_Api.Dto
 {
-    /// <summary>Token settings from the <c>Jwt</c> section (Q26). The signing key is read separately, see <see cref="JwtSigningKey"/>.</summary>
+    /// <summary>Token settings from the <c>Jwt</c> section (Q26). The signing key is read separately, see <see cref="Svitlo_Api.Services.JwtSigningKey"/>.</summary>
     public sealed class JwtOptions
     {
         public string Issuer { get; set; } = "Svitlo_Api";

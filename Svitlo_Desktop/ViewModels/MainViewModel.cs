@@ -12,7 +12,7 @@ using Svitlo_Desktop.Dto;
 using Svitlo_Desktop.Exceptions;
 using Svitlo_Desktop.Helpers;
 using Svitlo_Desktop.Models;
-using Svitlo_Desktop.Services;
+using Svitlo_Desktop.Services.Interfaces;
 
 namespace Svitlo_Desktop.ViewModels
 {

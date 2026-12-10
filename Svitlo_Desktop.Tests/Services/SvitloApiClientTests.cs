@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Svitlo_Desktop.Dto;
 using Svitlo_Desktop.Exceptions;
 using Svitlo_Desktop.Services;
+using Svitlo_Desktop.Services.Interfaces;
 using Svitlo_Desktop.Tests.TestDoubles;
 
 namespace Svitlo_Desktop.Tests.Services

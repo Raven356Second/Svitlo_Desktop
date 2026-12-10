@@ -2,6 +2,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using Svitlo_Desktop.Services.Interfaces;
 
 namespace Svitlo_Desktop.Services
 {

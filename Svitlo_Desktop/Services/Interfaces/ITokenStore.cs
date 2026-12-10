@@ -1,4 +1,4 @@
-namespace Svitlo_Desktop.Services
+namespace Svitlo_Desktop.Services.Interfaces
 {
     /// <summary>Stores the refresh token, and only the refresh token, between runs (FR-23).</summary>
     public interface ITokenStore

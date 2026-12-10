@@ -11,6 +11,7 @@ using Svitlo_Contracts.Schedules;
 using Svitlo_Contracts.Settings;
 using Svitlo_Desktop.Dto;
 using Svitlo_Desktop.Exceptions;
+using Svitlo_Desktop.Services.Interfaces;
 
 namespace Svitlo_Desktop.Services
 {

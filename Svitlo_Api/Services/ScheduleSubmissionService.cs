@@ -31,7 +31,7 @@ namespace Svitlo_Api.Services
         }
 
         /// <summary>Processes every day in the data independently and returns one result per day.</summary>
-        /// <exception cref="ScheduleFormatException">The text is not JSON or has no "data" object.</exception>
+        /// <exception cref="Svitlo_Core.Exceptions.ScheduleFormatException">The text is not JSON or has no "data" object.</exception>
         public async Task<SubmitScheduleResponse> SubmitAsync(
             string scheduleJson,
             DateTimeOffset fetchedAtUtc,

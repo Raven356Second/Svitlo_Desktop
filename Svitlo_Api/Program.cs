@@ -10,6 +10,7 @@ using Svitlo_Api.Endpoints;
 using Svitlo_Api.Helpers;
 using Svitlo_Api.Infrastructure;
 using Svitlo_Api.Services;
+using Svitlo_Api.Services.Interfaces;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 

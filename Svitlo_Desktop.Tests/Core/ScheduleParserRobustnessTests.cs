@@ -5,7 +5,7 @@ namespace Svitlo_Desktop.Tests.Core
 {
     /// <summary>
     /// Malformed or hostile input, as the API may receive it from clients. The parser must report these
-    /// as errors and never throw anything other than <see cref="ScheduleFormatException"/>.
+    /// as errors and never throw anything other than <see cref="Svitlo_Core.Exceptions.ScheduleFormatException"/>.
     /// </summary>
     public class ScheduleParserRobustnessTests
     {

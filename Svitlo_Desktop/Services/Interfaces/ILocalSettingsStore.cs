@@ -1,4 +1,4 @@
-namespace Svitlo_Desktop.Services
+namespace Svitlo_Desktop.Services.Interfaces
 {
     /// <summary>The local queue cache (FR-26).</summary>
     public interface ILocalSettingsStore

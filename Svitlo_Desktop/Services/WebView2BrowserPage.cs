@@ -3,6 +3,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using Svitlo_Desktop.Dto;
 using Svitlo_Desktop.Exceptions;
+using Svitlo_Desktop.Services.Interfaces;
 
 namespace Svitlo_Desktop.Services
 {

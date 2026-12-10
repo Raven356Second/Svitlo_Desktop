@@ -1,7 +1,7 @@
 using Svitlo_Contracts.Schedules;
 using Svitlo_Desktop.Dto;
 
-namespace Svitlo_Desktop.Services
+namespace Svitlo_Desktop.Services.Interfaces
 {
     /// <summary>
     /// Every call from the desktop app to the API (FR-25). It also holds the session: the access token in memory and the
@@ -9,8 +9,8 @@ namespace Svitlo_Desktop.Services
     /// retry.
     /// </summary>
     /// <remarks>
-    /// Failures: <see cref="ApiUnavailableException"/> (no connection, timeout, 503), <see cref="SessionExpiredException"/>
-    /// (not signed in, or the session was rejected) and <see cref="ApiRequestException"/> (any other error).
+    /// Failures: <see cref="Svitlo_Desktop.Exceptions.ApiUnavailableException"/> (no connection, timeout, 503), <see cref="Svitlo_Desktop.Exceptions.SessionExpiredException"/>
+    /// (not signed in, or the session was rejected) and <see cref="Svitlo_Desktop.Exceptions.ApiRequestException"/> (any other error).
     /// </remarks>
     public interface ISvitloApiClient
     {

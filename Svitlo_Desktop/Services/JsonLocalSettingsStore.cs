@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Svitlo_Core.Helpers;
 using Svitlo_Desktop.Dto;
+using Svitlo_Desktop.Services.Interfaces;
 
 namespace Svitlo_Desktop.Services
 {

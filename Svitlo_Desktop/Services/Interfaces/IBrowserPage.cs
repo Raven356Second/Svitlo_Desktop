@@ -1,6 +1,6 @@
 using Svitlo_Desktop.Dto;
 
-namespace Svitlo_Desktop.Services
+namespace Svitlo_Desktop.Services.Interfaces
 {
     /// <summary>
     /// The browser that loads the site, reduced to what <see cref="ScheduleFetcher"/> needs, so the fetcher is tested
@@ -10,7 +10,7 @@ namespace Svitlo_Desktop.Services
     {
         event EventHandler<BrowserNavigation>? NavigationCompleted;
 
-        /// <summary>Prepares the browser. Throws <see cref="ScheduleFetchException"/> when it cannot be used.</summary>
+        /// <summary>Prepares the browser. Throws <see cref="Svitlo_Desktop.Exceptions.ScheduleFetchException"/> when it cannot be used.</summary>
         Task EnsureReadyAsync(CancellationToken cancellationToken);
 
         void Navigate(Uri url);

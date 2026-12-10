@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Svitlo_Api.Data;
 using Svitlo_Api.Services;
+using Svitlo_Api.Services.Interfaces;
 
 namespace Svitlo_Api.Tests.TestInfrastructure
 {

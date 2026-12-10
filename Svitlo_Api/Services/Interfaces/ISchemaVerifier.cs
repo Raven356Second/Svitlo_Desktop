@@ -1,6 +1,6 @@
 using Svitlo_Api.Data;
 
-namespace Svitlo_Api.Services
+namespace Svitlo_Api.Services.Interfaces
 {
     /// <summary>Compares the database's applied migrations with the migrations the API was built with (FR-2).</summary>
     public interface ISchemaVerifier
