@@ -1,3 +1,5 @@
+using Svitlo_Core.Helpers;
+
 namespace Svitlo_Core.Schedule
 {
     /// <summary>
@@ -16,7 +18,7 @@ namespace Svitlo_Core.Schedule
         /// </summary>
         public override string ToString()
         {
-            string range = DayGrid.FormatRange(StartCell, EndCell);
+            string range = DayGridHelper.FormatRange(StartCell, EndCell);
             switch (Change)
             {
                 case CellChange.Added:

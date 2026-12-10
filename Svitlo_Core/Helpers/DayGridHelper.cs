@@ -1,12 +1,13 @@
 using System.Globalization;
+using Svitlo_Core.Schedule;
 
-namespace Svitlo_Core.Schedule
+namespace Svitlo_Core.Helpers
 {
     /// <summary>
     /// The fixed grid of a schedule day: 48 half-hour cells in wall-clock time, also on daylight-saving days.
     /// Cell boundaries run from 0 (00:00) to 48 (24:00).
     /// </summary>
-    public static class DayGrid
+    public static class DayGridHelper
     {
         public const int CellsPerDay = 48;
 

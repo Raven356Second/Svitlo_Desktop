@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Svitlo_Api.Data;
 using Svitlo_Api.Dto;
 using Svitlo_Api.Endpoints;
+using Svitlo_Api.Helpers;
 using Svitlo_Api.Infrastructure;
 using Svitlo_Api.Services;
 
@@ -17,7 +18,7 @@ builder.Services.Configure<IISServerOptions>(options => options.MaxRequestBodySi
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDbContext<SvitloDbContext>((services, options) =>
-    options.UseSqlServer(DatabaseSetup.GetConnectionString(services.GetRequiredService<IConfiguration>())));
+    options.UseSqlServer(DatabaseSetupHelper.GetConnectionString(services.GetRequiredService<IConfiguration>())));
 
 builder.Services.AddOptions<JwtOptions>().BindConfiguration("Jwt");
 builder.Services.AddSingleton(services => JwtSigningKey.FromConfiguration(
@@ -62,7 +63,7 @@ builder.Services.AddHostedService<RetentionPruningService>();
 
 WebApplication app = builder.Build();
 
-DatabaseSetup.LogTarget(app.Configuration, app.Logger);
+DatabaseSetupHelper.LogTarget(app.Configuration, app.Logger);
 if (args.Length > 0 && args[0] == PasswordResetCommand.Name)
 {
     return await PasswordResetCommand.RunAsync(app.Services, args);
@@ -73,7 +74,7 @@ app.Services.GetRequiredService<JwtSigningKey>();
 
 if (app.Environment.IsDevelopment())
 {
-    await DatabaseSetup.MigrateAsync(app.Services, CancellationToken.None);
+    await DatabaseSetupHelper.MigrateAsync(app.Services, CancellationToken.None);
 }
 else
 {

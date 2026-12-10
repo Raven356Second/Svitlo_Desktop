@@ -1,3 +1,5 @@
+using Svitlo_Core.Helpers;
+
 namespace Svitlo_Core.Schedule
 {
     /// <summary>
@@ -8,7 +10,7 @@ namespace Svitlo_Core.Schedule
         public DaySchedule(string queue, DateOnly date, IReadOnlyList<CellState> cells)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(queue);
-            DayGrid.EnsureFullDay(cells, nameof(cells));
+            DayGridHelper.EnsureFullDay(cells, nameof(cells));
             Queue = queue;
             Date = date;
             Cells = Array.AsReadOnly(cells.ToArray());

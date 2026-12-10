@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Windows.Data;
-using Svitlo_Desktop.Models;
+using Svitlo_Desktop.Helpers;
 
 namespace Svitlo_Desktop.Converters
 {
@@ -9,7 +9,7 @@ namespace Svitlo_Desktop.Converters
     {
         public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
-            return value is DateOnly date ? DisplayFormat.Date(date) : string.Empty;
+            return value is DateOnly date ? DisplayFormatHelper.Date(date) : string.Empty;
         }
 
         public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

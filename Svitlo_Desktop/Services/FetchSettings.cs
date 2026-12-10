@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Svitlo_Desktop.Helpers;
 
 namespace Svitlo_Desktop.Services
 {
@@ -25,8 +26,8 @@ namespace Svitlo_Desktop.Services
         public static FetchSettings FromConfiguration(IConfiguration configuration, ILogger logger)
         {
             return new FetchSettings(
-                SettingsReader.ReadSeconds(configuration, "Fetch:PageLoadTimeoutSeconds", DefaultPageLoadSeconds, logger),
-                SettingsReader.ReadSeconds(configuration, "Fetch:ChallengeTimeoutSeconds", DefaultChallengeSeconds, logger));
+                SettingsReaderHelper.ReadSeconds(configuration, "Fetch:PageLoadTimeoutSeconds", DefaultPageLoadSeconds, logger),
+                SettingsReaderHelper.ReadSeconds(configuration, "Fetch:ChallengeTimeoutSeconds", DefaultChallengeSeconds, logger));
         }
     }
 }

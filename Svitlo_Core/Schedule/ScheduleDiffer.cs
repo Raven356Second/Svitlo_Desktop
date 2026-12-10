@@ -1,3 +1,5 @@
+using Svitlo_Core.Helpers;
+
 namespace Svitlo_Core.Schedule
 {
     /// <summary>
@@ -13,14 +15,14 @@ namespace Svitlo_Core.Schedule
         /// </summary>
         public static IReadOnlyList<CellDiff> Compare(IReadOnlyList<CellState>? previous, IReadOnlyList<CellState> current)
         {
-            DayGrid.EnsureFullDay(current, nameof(current));
+            DayGridHelper.EnsureFullDay(current, nameof(current));
             if (previous != null)
             {
-                DayGrid.EnsureFullDay(previous, nameof(previous));
+                DayGridHelper.EnsureFullDay(previous, nameof(previous));
             }
 
-            List<CellDiff> diffs = new List<CellDiff>(DayGrid.CellsPerDay);
-            for (int cell = 0; cell < DayGrid.CellsPerDay; cell++)
+            List<CellDiff> diffs = new List<CellDiff>(DayGridHelper.CellsPerDay);
+            for (int cell = 0; cell < DayGridHelper.CellsPerDay; cell++)
             {
                 CellState? before = previous?[cell];
                 CellState now = current[cell];

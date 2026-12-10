@@ -2,7 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Svitlo_Api.Data;
 using Svitlo_Api.Dto;
-using Svitlo_Core.Schedule;
+using Svitlo_Core.Helpers;
 
 namespace Svitlo_Api.Services
 {
@@ -39,7 +39,7 @@ namespace Svitlo_Api.Services
             }
 
             DateTimeOffset now = _time.GetUtcNow();
-            DateOnly cutoff = KyivTime.Today(now).AddDays(-days.Value);
+            DateOnly cutoff = KyivTimeHelper.Today(now).AddDays(-days.Value);
             DateTime utcNow = now.UtcDateTime;
 
             int deletedVersions = await _db.ScheduleSnapshots

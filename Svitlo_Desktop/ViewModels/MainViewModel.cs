@@ -6,9 +6,11 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Svitlo_Contracts.Schedules;
 using Svitlo_Core.Exceptions;
+using Svitlo_Core.Helpers;
 using Svitlo_Core.Schedule;
 using Svitlo_Desktop.Dto;
 using Svitlo_Desktop.Exceptions;
+using Svitlo_Desktop.Helpers;
 using Svitlo_Desktop.Models;
 using Svitlo_Desktop.Services;
 
@@ -75,10 +77,10 @@ namespace Svitlo_Desktop.ViewModels
         private string? _note;
 
         [ObservableProperty]
-        private string _fetchedAtText = DisplayFormat.Missing;
+        private string _fetchedAtText = DisplayFormatHelper.Missing;
 
         [ObservableProperty]
-        private string _siteUpdatedText = DisplayFormat.Missing;
+        private string _siteUpdatedText = DisplayFormatHelper.Missing;
 
         [ObservableProperty]
         private string? _historyMessage = HistoryUnavailableMessage;
@@ -118,11 +120,11 @@ namespace Svitlo_Desktop.ViewModels
 
         public AuthViewModel Auth { get; }
 
-        public IReadOnlyList<string> Queues { get; } = Svitlo_Core.Schedule.Queues.All;
+        public IReadOnlyList<string> Queues { get; } = QueuesHelper.All;
 
         /// <summary>The hour labels 00–23 above the 48 cells (FR-12).</summary>
         public IReadOnlyList<string> HourLabels { get; } =
-            Enumerable.Range(0, DayGrid.HoursPerDay).Select(hour => hour.ToString("00", CultureInfo.InvariantCulture)).ToList();
+            Enumerable.Range(0, DayGridHelper.HoursPerDay).Select(hour => hour.ToString("00", CultureInfo.InvariantCulture)).ToList();
 
         public ObservableCollection<DateOnly> Dates { get; } = new ObservableCollection<DateOnly>();
 
@@ -226,7 +228,7 @@ namespace Svitlo_Desktop.ViewModels
             StatusText = "Signed in";
             _logger.LogInformation("Left limited mode; signed in to the server.");
             string? serverQueue = await _api.GetSelectedQueueAsync(CancellationToken.None);
-            if (Svitlo_Core.Schedule.Queues.IsValid(serverQueue))
+            if (QueuesHelper.IsValid(serverQueue))
             {
                 SetQueueWithoutReload(serverQueue);
                 _localSettings.WriteQueue(serverQueue!);
@@ -351,7 +353,7 @@ namespace Svitlo_Desktop.ViewModels
                 return;
             }
 
-            LastRefreshText = "Last refresh: " + DisplayFormat.KyivTimestamp(fetchedAt);
+            LastRefreshText = "Last refresh: " + DisplayFormatHelper.KyivTimestamp(fetchedAt);
             if (Mode == ConnectionMode.Online)
             {
                 await SubmitAsync(json, fetchedAt);
@@ -581,7 +583,7 @@ namespace Svitlo_Desktop.ViewModels
                     Dates.Add(date);
                 }
 
-                SelectedDate = ChooseDate(Dates, preferred, KyivTime.Today(_time.GetUtcNow()));
+                SelectedDate = ChooseDate(Dates, preferred, KyivTimeHelper.Today(_time.GetUtcNow()));
             }
             finally
             {
@@ -638,7 +640,7 @@ namespace Svitlo_Desktop.ViewModels
             {
                 foreach (VersionSummaryDto version in _versions.OrderBy(summary => summary.Version))
                 {
-                    History.Add(new HistoryEntry(version.Version, "Version " + version.Version.ToString(CultureInfo.InvariantCulture) + " · " + DisplayFormat.KyivTimestamp(version.FetchedAtUtc)));
+                    History.Add(new HistoryEntry(version.Version, "Version " + version.Version.ToString(CultureInfo.InvariantCulture) + " · " + DisplayFormatHelper.KyivTimestamp(version.FetchedAtUtc)));
                 }
 
                 History.Add(HistoryEntry.WholeDay());
@@ -684,8 +686,8 @@ namespace Svitlo_Desktop.ViewModels
             VersionDto? previous = previousNumber == null ? null : await _api.GetVersionAsync(queue, date, previousNumber.Value, token);
             token.ThrowIfCancellationRequested();
             ShowDay(DayViewFactory.Create(ToCells(current), previous == null ? null : ToCells(previous)), note);
-            FetchedAtText = DisplayFormat.KyivTimestamp(current.FetchedAtUtc);
-            SiteUpdatedText = DisplayFormat.WallClock(current.SiteUpdatedAt);
+            FetchedAtText = DisplayFormatHelper.KyivTimestamp(current.FetchedAtUtc);
+            SiteUpdatedText = DisplayFormatHelper.WallClock(current.SiteUpdatedAt);
         }
 
         private void ShowLiveDay(DateOnly? date)
@@ -698,8 +700,8 @@ namespace Svitlo_Desktop.ViewModels
             }
 
             ShowDay(DayViewFactory.Create(day.Cells, null), null);
-            FetchedAtText = _liveFetchedAt == null ? DisplayFormat.Missing : DisplayFormat.KyivTimestamp(_liveFetchedAt.Value);
-            SiteUpdatedText = DisplayFormat.WallClock(_live!.SiteUpdatedAt);
+            FetchedAtText = _liveFetchedAt == null ? DisplayFormatHelper.Missing : DisplayFormatHelper.KyivTimestamp(_liveFetchedAt.Value);
+            SiteUpdatedText = DisplayFormatHelper.WallClock(_live!.SiteUpdatedAt);
         }
 
         private void ShowDay(DayView view, string? note)
@@ -718,8 +720,8 @@ namespace Svitlo_Desktop.ViewModels
             IsDiffShown = false;
             Note = null;
             TimelineMessage = message;
-            FetchedAtText = DisplayFormat.Missing;
-            SiteUpdatedText = DisplayFormat.Missing;
+            FetchedAtText = DisplayFormatHelper.Missing;
+            SiteUpdatedText = DisplayFormatHelper.Missing;
         }
 
         /// <summary>Converts the API's intervals to cells with the core merge (FR-8).</summary>

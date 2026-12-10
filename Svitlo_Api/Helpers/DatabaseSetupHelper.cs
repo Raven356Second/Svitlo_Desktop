@@ -2,10 +2,10 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Svitlo_Api.Data;
 
-namespace Svitlo_Api.Services
+namespace Svitlo_Api.Helpers
 {
     /// <summary>Connection string access, the startup log of the database target and Development migration (FR-2).</summary>
-    public static class DatabaseSetup
+    public static class DatabaseSetupHelper
     {
         public const string ConnectionStringName = "Svitlo";
 

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 using Svitlo_Api.Data;
 using Svitlo_Api.Dto;
+using Svitlo_Api.Helpers;
 using Svitlo_Contracts.Auth;
 
 namespace Svitlo_Api.Services
@@ -59,13 +60,13 @@ namespace Svitlo_Api.Services
         /// <summary>Creates an account with a random GUID and signs it in.</summary>
         public async Task<AuthOutcome> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
         {
-            string? error = CredentialRules.ValidateLogin(request.Login) ?? CredentialRules.ValidatePassword(request.Password);
+            string? error = CredentialRulesHelper.ValidateLogin(request.Login) ?? CredentialRulesHelper.ValidatePassword(request.Password);
             if (error != null)
             {
                 return AuthOutcome.Invalid(error);
             }
 
-            string normalizedLogin = CredentialRules.Normalize(request.Login);
+            string normalizedLogin = CredentialRulesHelper.Normalize(request.Login);
             if (await _db.Accounts.AnyAsync(account => account.NormalizedLogin == normalizedLogin, cancellationToken))
             {
                 return AuthOutcome.Taken();
@@ -108,9 +109,9 @@ namespace Svitlo_Api.Services
         {
             string password = request.Password ?? string.Empty;
             Account? account = null;
-            if (CredentialRules.ValidateLogin(request.Login) == null)
+            if (CredentialRulesHelper.ValidateLogin(request.Login) == null)
             {
-                string normalizedLogin = CredentialRules.Normalize(request.Login);
+                string normalizedLogin = CredentialRulesHelper.Normalize(request.Login);
                 account = await _db.Accounts.FirstOrDefaultAsync(candidate => candidate.NormalizedLogin == normalizedLogin, cancellationToken);
             }
 
@@ -223,7 +224,7 @@ namespace Svitlo_Api.Services
             CancellationToken cancellationToken)
         {
             // Checked first, so an invalid new password does not use up a password attempt.
-            string? error = CredentialRules.ValidatePassword(request.NewPassword);
+            string? error = CredentialRulesHelper.ValidatePassword(request.NewPassword);
             if (error != null)
             {
                 return AuthOutcome.Invalid(error);
@@ -267,18 +268,18 @@ namespace Svitlo_Api.Services
         /// </summary>
         public async Task<AuthOutcome> ResetPasswordAsync(string login, string newPassword, CancellationToken cancellationToken)
         {
-            string? error = CredentialRules.ValidatePassword(newPassword);
+            string? error = CredentialRulesHelper.ValidatePassword(newPassword);
             if (error != null)
             {
                 return AuthOutcome.Invalid(error);
             }
 
-            if (CredentialRules.ValidateLogin(login) != null)
+            if (CredentialRulesHelper.ValidateLogin(login) != null)
             {
                 return AuthOutcome.Rejected();
             }
 
-            string normalizedLogin = CredentialRules.Normalize(login);
+            string normalizedLogin = CredentialRulesHelper.Normalize(login);
             Account? account = await _db.Accounts.FirstOrDefaultAsync(candidate => candidate.NormalizedLogin == normalizedLogin, cancellationToken);
             if (account == null)
             {
@@ -364,7 +365,7 @@ namespace Svitlo_Api.Services
                 return null;
             }
 
-            string tokenHash = RefreshTokenCodec.Hash(rawToken);
+            string tokenHash = RefreshTokenHelper.Hash(rawToken);
             return await _db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(candidate => candidate.TokenHash == tokenHash, cancellationToken);
         }
 
@@ -383,12 +384,12 @@ namespace Svitlo_Api.Services
         {
             DateTime now = Now();
             DateTime refreshExpires = now.AddDays(_jwt.RefreshTokenDays);
-            string refreshToken = RefreshTokenCodec.Generate();
+            string refreshToken = RefreshTokenHelper.Generate();
             _db.RefreshTokens.Add(new RefreshToken
             {
                 UserId = accountId,
                 SessionId = sessionId,
-                TokenHash = RefreshTokenCodec.Hash(refreshToken),
+                TokenHash = RefreshTokenHelper.Hash(refreshToken),
                 CreatedAtUtc = now,
                 ExpiresAtUtc = refreshExpires,
             });

@@ -5,7 +5,6 @@ using Svitlo_Core.Schedule;
 using Svitlo_Desktop.Dto;
 using Svitlo_Desktop.Exceptions;
 using Svitlo_Desktop.Models;
-using Svitlo_Desktop.Services;
 using Svitlo_Desktop.Tests.Core.TestData;
 using Svitlo_Desktop.Tests.TestDoubles;
 using Svitlo_Desktop.ViewModels;

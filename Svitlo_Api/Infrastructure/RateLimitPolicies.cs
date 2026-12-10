@@ -3,7 +3,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Svitlo_Api.Dto;
-using Svitlo_Api.Services;
+using Svitlo_Api.Helpers;
 
 namespace Svitlo_Api.Infrastructure
 {
@@ -42,7 +42,7 @@ namespace Svitlo_Api.Infrastructure
 
         private static string AccountOrAddress(HttpContext context)
         {
-            return context.User.FindFirstValue(AccountClaims.AccountId) ?? Address(context);
+            return context.User.FindFirstValue(AccountClaimsHelper.AccountId) ?? Address(context);
         }
 
         private static string Address(HttpContext context)

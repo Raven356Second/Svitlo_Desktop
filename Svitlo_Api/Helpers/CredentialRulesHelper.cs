@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
 
-namespace Svitlo_Api.Services
+namespace Svitlo_Api.Helpers
 {
     /// <summary>The login and password rules (Q27).</summary>
-    public static class CredentialRules
+    public static class CredentialRulesHelper
     {
         public const int MinPasswordLength = 8;
 

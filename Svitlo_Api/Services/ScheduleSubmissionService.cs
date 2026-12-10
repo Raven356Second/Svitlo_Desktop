@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Svitlo_Api.Data;
 using Svitlo_Api.Dto;
+using Svitlo_Api.Helpers;
 using Svitlo_Contracts.Schedules;
+using Svitlo_Core.Helpers;
 using Svitlo_Core.Schedule;
 
 namespace Svitlo_Api.Services
@@ -40,8 +42,8 @@ namespace Svitlo_Api.Services
             List<DaySubmissionResult> results = new List<DaySubmissionResult>();
             foreach (DayParseError error in parsed.Errors)
             {
-                string? queue = Queues.IsValid(error.QueueKey) ? error.QueueKey : null;
-                results.Add(new DaySubmissionResult(queue, error.Date, DaySubmissionStatus.ParseError, null, SafeText.Limit(error.Message)));
+                string? queue = QueuesHelper.IsValid(error.QueueKey) ? error.QueueKey : null;
+                results.Add(new DaySubmissionResult(queue, error.Date, DaySubmissionStatus.ParseError, null, SafeTextHelper.Limit(error.Message)));
             }
 
             DateTime? siteUpdatedAt = TrustedSiteUpdate(parsed.SiteUpdatedAt, accountId);
@@ -144,7 +146,7 @@ namespace Svitlo_Api.Services
                 return null;
             }
 
-            DateTime kyivNow = KyivTime.WallClock(_time.GetUtcNow());
+            DateTime kyivNow = KyivTimeHelper.WallClock(_time.GetUtcNow());
             if (siteUpdatedAt.Value > kyivNow.Add(MaxClockAhead))
             {
                 _logger.LogWarning("Ignored a site update time in the future, submitted by account {AccountId}.", accountId);

@@ -1,4 +1,5 @@
 using Svitlo_Core.Schedule;
+using Svitlo_Desktop.Helpers;
 using Svitlo_Desktop.Models;
 using Svitlo_Desktop.Tests.Core.TestData;
 
@@ -74,14 +75,14 @@ namespace Svitlo_Desktop.Tests.Models
         [Fact(DisplayName = "Shows a December fetch at 10:15 UTC as 12:15 Kyiv time, whatever the PC's time zone")]
         public void KyivTimestamp_December_IsUtcPlusTwo()
         {
-            Assert.Equal("03.12.2026 12:15", DisplayFormat.KyivTimestamp(new DateTimeOffset(2026, 12, 3, 10, 15, 0, TimeSpan.Zero)));
+            Assert.Equal("03.12.2026 12:15", DisplayFormatHelper.KyivTimestamp(new DateTimeOffset(2026, 12, 3, 10, 15, 0, TimeSpan.Zero)));
         }
 
         [Fact(DisplayName = "Shows a dash when the site's update time is missing")]
         public void WallClock_Missing_ShowsDash()
         {
-            Assert.Equal("—", DisplayFormat.WallClock(null));
-            Assert.Equal("03.12.2026 11:05", DisplayFormat.WallClock(new DateTime(2026, 12, 3, 11, 5, 0)));
+            Assert.Equal("—", DisplayFormatHelper.WallClock(null));
+            Assert.Equal("03.12.2026 11:05", DisplayFormatHelper.WallClock(new DateTime(2026, 12, 3, 11, 5, 0)));
         }
     }
 }

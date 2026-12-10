@@ -1,10 +1,10 @@
 using System.Globalization;
-using Svitlo_Core.Schedule;
+using Svitlo_Core.Helpers;
 
-namespace Svitlo_Desktop.Models
+namespace Svitlo_Desktop.Helpers
 {
     /// <summary>Formats times for display, always in Europe/Kyiv whatever the PC's time zone (FR-12, NFR-9).</summary>
-    public static class DisplayFormat
+    public static class DisplayFormatHelper
     {
         public const string Missing = "—";
 
@@ -13,7 +13,7 @@ namespace Svitlo_Desktop.Models
         /// <summary>Formats a UTC instant as Kyiv wall-clock time, for example "03.12.2026 12:15".</summary>
         public static string KyivTimestamp(DateTimeOffset instant)
         {
-            return KyivTime.WallClock(instant).ToString(DateTimeFormat, CultureInfo.InvariantCulture);
+            return KyivTimeHelper.WallClock(instant).ToString(DateTimeFormat, CultureInfo.InvariantCulture);
         }
 
         /// <summary>Formats a Kyiv wall-clock time, or "—" when there is none.</summary>

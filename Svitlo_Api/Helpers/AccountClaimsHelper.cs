@@ -1,12 +1,12 @@
 using System.Security.Claims;
 using Microsoft.IdentityModel.JsonWebTokens;
 
-namespace Svitlo_Api.Services
+namespace Svitlo_Api.Helpers
 {
     /// <summary>
     /// The access token claims that identify the caller. The account is always taken from here, never from a request body.
     /// </summary>
-    public static class AccountClaims
+    public static class AccountClaimsHelper
     {
         public const string AccountId = JwtRegisteredClaimNames.Sub;
 

@@ -1,3 +1,4 @@
+using Svitlo_Core.Helpers;
 using Svitlo_Core.Schedule;
 
 namespace Svitlo_Desktop.Tests.Core.TestData
@@ -9,7 +10,7 @@ namespace Svitlo_Desktop.Tests.Core.TestData
     {
         public static CellState[] AllOn()
         {
-            return new CellState[DayGrid.CellsPerDay];
+            return new CellState[DayGridHelper.CellsPerDay];
         }
 
         public static CellState[] With(params (int Start, int End, CellState Kind)[] ranges)

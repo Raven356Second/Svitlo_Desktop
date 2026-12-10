@@ -1,3 +1,4 @@
+using Svitlo_Core.Helpers;
 using Svitlo_Core.Schedule;
 using Svitlo_Desktop.Tests.Core.TestData;
 
@@ -20,7 +21,7 @@ namespace Svitlo_Desktop.Tests.Core
             ParsedSchedule result = ParseFixture();
 
             Assert.Empty(result.Errors);
-            Assert.Equal(Queues.All.OrderBy(queue => queue), result.Days.Select(day => day.Queue).OrderBy(queue => queue));
+            Assert.Equal(QueuesHelper.All.OrderBy(queue => queue), result.Days.Select(day => day.Queue).OrderBy(queue => queue));
             Assert.All(result.Days, day => Assert.Equal(new DateOnly(2026, 12, 3), day.Date));
             Assert.Equal(new DateOnly(2026, 12, 3), result.Today);
             Assert.Equal(new DateTime(2026, 12, 3, 11, 5, 0), result.SiteUpdatedAt);

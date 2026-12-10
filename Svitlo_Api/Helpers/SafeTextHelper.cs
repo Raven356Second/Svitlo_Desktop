@@ -1,7 +1,7 @@
-namespace Svitlo_Api.Services
+namespace Svitlo_Api.Helpers
 {
     /// <summary>Limits text that came from a client before it is returned in a response (FR-7).</summary>
-    public static class SafeText
+    public static class SafeTextHelper
     {
         public const int MaxMessageLength = 200;
 

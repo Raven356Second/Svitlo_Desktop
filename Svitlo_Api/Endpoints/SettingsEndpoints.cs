@@ -1,7 +1,8 @@
 using System.Security.Claims;
+using Svitlo_Api.Helpers;
 using Svitlo_Api.Services;
 using Svitlo_Contracts.Settings;
-using Svitlo_Core.Schedule;
+using Svitlo_Core.Helpers;
 
 namespace Svitlo_Api.Endpoints
 {
@@ -27,7 +28,7 @@ namespace Svitlo_Api.Endpoints
             UserSettingsService settings,
             CancellationToken cancellationToken)
         {
-            if (request.Queue == null || !Queues.IsValid(request.Queue))
+            if (request.Queue == null || !QueuesHelper.IsValid(request.Queue))
             {
                 return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Unknown queue.");
             }

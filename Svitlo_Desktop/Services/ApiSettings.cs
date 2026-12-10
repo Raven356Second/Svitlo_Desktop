@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Svitlo_Desktop.Helpers;
 
 namespace Svitlo_Desktop.Services
 {
@@ -33,7 +34,7 @@ namespace Svitlo_Desktop.Services
                 logger.LogError("Api:BaseUrl is missing or is not an absolute https URL; the server is not configured.");
             }
 
-            TimeSpan timeout = SettingsReader.ReadSeconds(configuration, "Api:RequestTimeoutSeconds", DefaultRequestTimeoutSeconds, logger);
+            TimeSpan timeout = SettingsReaderHelper.ReadSeconds(configuration, "Api:RequestTimeoutSeconds", DefaultRequestTimeoutSeconds, logger);
             return new ApiSettings(baseUrl, timeout);
         }
 

@@ -1,3 +1,5 @@
+using Svitlo_Core.Helpers;
+
 namespace Svitlo_Core.Schedule
 {
     /// <summary>
@@ -10,7 +12,7 @@ namespace Svitlo_Core.Schedule
         /// </summary>
         public static IReadOnlyList<ShutdownInterval> Merge(IReadOnlyList<CellState> cells)
         {
-            DayGrid.EnsureFullDay(cells, nameof(cells));
+            DayGridHelper.EnsureFullDay(cells, nameof(cells));
 
             List<ShutdownInterval> intervals = new List<ShutdownInterval>();
             int start = 0;
@@ -44,14 +46,14 @@ namespace Svitlo_Core.Schedule
         {
             ArgumentNullException.ThrowIfNull(intervals);
 
-            CellState[] cells = new CellState[DayGrid.CellsPerDay];
+            CellState[] cells = new CellState[DayGridHelper.CellsPerDay];
             foreach (ShutdownInterval interval in intervals)
             {
                 for (int cell = interval.StartCell; cell < interval.EndCell; cell++)
                 {
                     if (cells[cell] != CellState.On)
                     {
-                        throw new ArgumentException("The intervals overlap at " + DayGrid.FormatBoundary(cell) + ".", nameof(intervals));
+                        throw new ArgumentException("The intervals overlap at " + DayGridHelper.FormatBoundary(cell) + ".", nameof(intervals));
                     }
 
                     cells[cell] = interval.Kind;

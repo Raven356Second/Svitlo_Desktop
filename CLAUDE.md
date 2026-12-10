@@ -20,7 +20,7 @@ Full requirements, including the decisions log: [docs/requirements.md](docs/requ
   - The only project that uses EF Core and SQL Server: LocalDB in Development, a LAN SQL Server with integrated security in Production.
   - Handles accounts: `PasswordHasher` hashing, JWT access tokens, rotating refresh tokens.
   - Prunes old data with a hosted service.
-- `Svitlo_Core`, `net10.0`, pure logic: parser, interval merge, content hash, diff. Used by both apps. Exception types are in `Exceptions/`.
+- `Svitlo_Core`, `net10.0`, pure logic: parser, interval merge, content hash, diff. Used by both apps. Exception types are in `Exceptions/`, helpers (`KyivTimeHelper`, `DayGridHelper`, `QueuesHelper`) in `Helpers/`.
 - `Svitlo_Contracts`, `net10.0`: request and response DTOs only.
 - `Svitlo_Desktop.Tests` and `Svitlo_Api.Tests`: xUnit test projects.
 
@@ -29,6 +29,7 @@ Folders inside `Svitlo_Desktop`:
 - `Services/`: fetcher, API client, token store, local settings store, settings and paths (`ApiSettings`, `FetchSettings`, `AppPaths` build their values from configuration)
 - `Dto/`: records, data classes, options classes and result enums used by the services
 - `Exceptions/`: exception types
+- `Helpers/`: static helpers (`DisplayFormatHelper`, `SettingsReaderHelper`)
 - `ViewModels/`
 - `Views/`
 - `Converters/`
@@ -39,6 +40,7 @@ Folders inside `Svitlo_Api`:
 - `Infrastructure/`: middleware, exception handling, rate-limit policies
 - `Services/`
 - `Dto/`: records, data classes, options classes and result enums used by the services (EF entities stay in `Data/`)
+- `Helpers/`: static helpers (`SafeTextHelper`, `AccountClaimsHelper`, `CredentialRulesHelper`, `RefreshTokenHelper`, `DatabaseSetupHelper`)
 
 ## Commands
 ```powershell
@@ -65,6 +67,7 @@ dotnet ef migrations script --idempotent --project Svitlo_Api
   - Exception types go in an `Exceptions/` folder of their project.
   - Records, data classes, options classes and result enums that services take or return go in a `Dto/` folder, never in `Services/`. `Services/` holds only classes with behaviour and their interfaces.
   - These keep their own folders: EF entities in `Svitlo_Api/Data/`, display records for the view models in `Svitlo_Desktop/Models/`, domain types in `Svitlo_Core/Schedule/`, and the API DTOs in `Svitlo_Contracts`.
+  - Static utility classes go in a `Helpers/` folder of their project, and their names end in `Helper` (`SafeTextHelper`, `KyivTimeHelper`). This does not cover endpoint maps, `RateLimitPolicies`, `AppHost`, `PasswordResetCommand`, `DayViewFactory`, the `Svitlo_Core/Schedule` algorithms (`ScheduleParser`, `ScheduleDiffer`, `IntervalMerger`, `ContentHasher`), or test fixtures and builders in the test projects (`CellsBuilder`, `ScheduleJson`, `ApiTestClient`, `FixtureJson`).
 - Before any commit, push or merge, run the `independent-code-review` skill. It uses the project `code-reviewer` agent in `.claude/agents/`.
 - Desktop code-behind holds only view concerns, such as hosting WebView2. Keep WebView2 behind `IScheduleSource`, so the parser, diff and API client can be tested without a browser.
 - Schedule dates and interval times are wall-clock times in the Europe/Kyiv time zone. All timestamps are stored in UTC. Version order comes from the server's `Version` column, never from client clocks.

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Svitlo_Api.Dto;
+using Svitlo_Api.Helpers;
 
 namespace Svitlo_Api.Services
 {
@@ -34,8 +35,8 @@ namespace Svitlo_Api.Services
                 Expires = expires,
                 Claims = new Dictionary<string, object>
                 {
-                    { AccountClaims.AccountId, accountId.ToString() },
-                    { AccountClaims.SessionId, sessionId.ToString() },
+                    { AccountClaimsHelper.AccountId, accountId.ToString() },
+                    { AccountClaimsHelper.SessionId, sessionId.ToString() },
                     { JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString() },
                 },
                 SigningCredentials = new SigningCredentials(_signingKey.Key, SecurityAlgorithms.HmacSha256),

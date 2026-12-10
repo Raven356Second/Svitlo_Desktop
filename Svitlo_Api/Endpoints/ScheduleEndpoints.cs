@@ -1,10 +1,11 @@
 using System.Security.Claims;
 using Svitlo_Api.Dto;
+using Svitlo_Api.Helpers;
 using Svitlo_Api.Infrastructure;
 using Svitlo_Api.Services;
 using Svitlo_Contracts.Schedules;
 using Svitlo_Core.Exceptions;
-using Svitlo_Core.Schedule;
+using Svitlo_Core.Helpers;
 
 namespace Svitlo_Api.Endpoints
 {
@@ -59,7 +60,7 @@ namespace Svitlo_Api.Endpoints
 
         private static async Task<IResult> GetDatesAsync(string queue, ScheduleQueryService queries, CancellationToken cancellationToken)
         {
-            if (!Queues.IsValid(queue))
+            if (!QueuesHelper.IsValid(queue))
             {
                 return UnknownQueue();
             }
@@ -73,7 +74,7 @@ namespace Svitlo_Api.Endpoints
             ScheduleQueryService queries,
             CancellationToken cancellationToken)
         {
-            if (!Queues.IsValid(queue))
+            if (!QueuesHelper.IsValid(queue))
             {
                 return UnknownQueue();
             }
@@ -88,7 +89,7 @@ namespace Svitlo_Api.Endpoints
             ScheduleQueryService queries,
             CancellationToken cancellationToken)
         {
-            if (!Queues.IsValid(queue))
+            if (!QueuesHelper.IsValid(queue))
             {
                 return UnknownQueue();
             }

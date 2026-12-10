@@ -1,9 +1,9 @@
-namespace Svitlo_Core.Schedule
+namespace Svitlo_Core.Helpers
 {
     /// <summary>
     /// The power queues (GPV groups) published by DTEK Kyiv Region.
     /// </summary>
-    public static class Queues
+    public static class QueuesHelper
     {
         private const string SiteKeyPrefix = "GPV";
 

@@ -2,10 +2,10 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Svitlo_Api.Services
+namespace Svitlo_Api.Helpers
 {
     /// <summary>Creates opaque refresh tokens and the hashes the server stores instead of them (Q26).</summary>
-    public static class RefreshTokenCodec
+    public static class RefreshTokenHelper
     {
         public const int TokenBytes = 32;
 

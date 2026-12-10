@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Svitlo_Api.Data;
-using Svitlo_Core.Schedule;
+using Svitlo_Core.Helpers;
 
 namespace Svitlo_Api.Services
 {
@@ -21,7 +21,7 @@ namespace Svitlo_Api.Services
                 .Where(setting => setting.UserId == accountId && setting.Key == UserSetting.SelectedQueueKey)
                 .Select(setting => setting.Value)
                 .FirstOrDefaultAsync(cancellationToken);
-            return Queues.IsValid(value) ? value : null;
+            return QueuesHelper.IsValid(value) ? value : null;
         }
 
         /// <summary>
@@ -31,7 +31,7 @@ namespace Svitlo_Api.Services
         /// <exception cref="ArgumentException">The value is not one of the 12 queues.</exception>
         public async Task SetQueueAsync(Guid accountId, string queue, CancellationToken cancellationToken)
         {
-            if (!Queues.IsValid(queue))
+            if (!QueuesHelper.IsValid(queue))
             {
                 throw new ArgumentException("\"" + queue + "\" is not a known queue.", nameof(queue));
             }

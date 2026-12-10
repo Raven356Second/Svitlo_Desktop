@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
-using Svitlo_Api.Services;
+using Svitlo_Api.Helpers;
 
 namespace Svitlo_Api.Data
 {
@@ -18,7 +18,7 @@ namespace Svitlo_Api.Data
                 .AddJsonFile("appsettings.Development.json", optional: false)
                 .Build();
 
-            string connectionString = configuration.GetConnectionString(DatabaseSetup.ConnectionStringName)
+            string connectionString = configuration.GetConnectionString(DatabaseSetupHelper.ConnectionStringName)
                 ?? throw new InvalidOperationException("appsettings.Development.json has no ConnectionStrings:Svitlo.");
 
             DbContextOptions<SvitloDbContext> options = new DbContextOptionsBuilder<SvitloDbContext>()

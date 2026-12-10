@@ -1,9 +1,9 @@
-namespace Svitlo_Core.Schedule
+namespace Svitlo_Core.Helpers
 {
     /// <summary>
     /// Conversions to the Europe/Kyiv time zone, in which all schedule dates and times are expressed.
     /// </summary>
-    public static class KyivTime
+    public static class KyivTimeHelper
     {
         private static readonly string[] ZoneIds = { "Europe/Kyiv", "Europe/Kiev", "FLE Standard Time" };
 

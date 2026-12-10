@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Svitlo_Core.Exceptions;
+using Svitlo_Core.Helpers;
 
 namespace Svitlo_Core.Schedule
 {
@@ -75,7 +76,7 @@ namespace Svitlo_Core.Schedule
 
             foreach (JsonProperty queueProperty in dayProperty.Value.EnumerateObject())
             {
-                string? queue = Queues.FromSiteKey(queueProperty.Name);
+                string? queue = QueuesHelper.FromSiteKey(queueProperty.Name);
                 if (queue == null)
                 {
                     errors.Add(new DayParseError(queueProperty.Name, date, "\"" + queueProperty.Name + "\" is not a known queue."));
@@ -108,12 +109,12 @@ namespace Svitlo_Core.Schedule
                 return "Day key \"" + key + "\" is not a Unix timestamp.";
             }
 
-            if (!KyivTime.TryDateFromUnixSeconds(unixSeconds, out date))
+            if (!KyivTimeHelper.TryDateFromUnixSeconds(unixSeconds, out date))
             {
                 return "Day key \"" + key + "\" is out of range.";
             }
 
-            if (KyivTime.StartOfDayUnixSeconds(date) != unixSeconds)
+            if (KyivTimeHelper.StartOfDayUnixSeconds(date) != unixSeconds)
             {
                 return "Day key \"" + key + "\" is not 00:00 in Europe/Kyiv.";
             }
@@ -155,18 +156,18 @@ namespace Svitlo_Core.Schedule
         /// </summary>
         private static string? TryParseHours(JsonElement hours, out CellState[] cells)
         {
-            cells = new CellState[DayGrid.CellsPerDay];
+            cells = new CellState[DayGridHelper.CellsPerDay];
             if (hours.ValueKind != JsonValueKind.Object)
             {
                 return "The hours are not an object.";
             }
 
-            bool[] seen = new bool[DayGrid.HoursPerDay + 1];
+            bool[] seen = new bool[DayGridHelper.HoursPerDay + 1];
             foreach (JsonProperty hourProperty in hours.EnumerateObject())
             {
                 if (!TryParseCanonicalNumber(hourProperty.Name, out long hourNumber)
                     || hourNumber < 1
-                    || hourNumber > DayGrid.HoursPerDay)
+                    || hourNumber > DayGridHelper.HoursPerDay)
                 {
                     return "Unknown hour key \"" + hourProperty.Name + "\".";
                 }
@@ -191,7 +192,7 @@ namespace Svitlo_Core.Schedule
             }
 
             List<int> missing = new List<int>();
-            for (int hour = 1; hour <= DayGrid.HoursPerDay; hour++)
+            for (int hour = 1; hour <= DayGridHelper.HoursPerDay; hour++)
             {
                 if (!seen[hour])
                 {
@@ -270,7 +271,7 @@ namespace Svitlo_Core.Schedule
             if (!root.TryGetProperty("today", out JsonElement today)
                 || today.ValueKind != JsonValueKind.Number
                 || !today.TryGetInt64(out long unixSeconds)
-                || !KyivTime.TryDateFromUnixSeconds(unixSeconds, out DateOnly date))
+                || !KyivTimeHelper.TryDateFromUnixSeconds(unixSeconds, out DateOnly date))
             {
                 return null;
             }

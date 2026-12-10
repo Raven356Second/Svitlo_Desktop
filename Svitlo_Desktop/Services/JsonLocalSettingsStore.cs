@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using Svitlo_Core.Schedule;
+using Svitlo_Core.Helpers;
 using Svitlo_Desktop.Dto;
 
 namespace Svitlo_Desktop.Services
@@ -31,7 +31,7 @@ namespace Svitlo_Desktop.Services
             {
                 LocalSettings? settings = JsonSerializer.Deserialize<LocalSettings>(File.ReadAllText(_paths.SettingsFile));
                 string? queue = settings?.SelectedQueue;
-                return Queues.IsValid(queue) ? queue : null;
+                return QueuesHelper.IsValid(queue) ? queue : null;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
             {
