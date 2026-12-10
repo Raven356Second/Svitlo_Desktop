@@ -2,6 +2,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Svitlo_Contracts.Schedules;
 using Svitlo_Core.Schedule;
+using Svitlo_Desktop.Dto;
+using Svitlo_Desktop.Exceptions;
 using Svitlo_Desktop.Models;
 using Svitlo_Desktop.Services;
 using Svitlo_Desktop.Tests.Core.TestData;

@@ -9,6 +9,8 @@ using Microsoft.Extensions.Logging;
 using Svitlo_Contracts.Auth;
 using Svitlo_Contracts.Schedules;
 using Svitlo_Contracts.Settings;
+using Svitlo_Desktop.Dto;
+using Svitlo_Desktop.Exceptions;
 
 namespace Svitlo_Desktop.Services
 {

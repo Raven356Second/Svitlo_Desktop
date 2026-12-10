@@ -1,4 +1,4 @@
-namespace Svitlo_Desktop.Services
+namespace Svitlo_Desktop.Dto
 {
     /// <summary>The outcome of a silent sign-in with the saved refresh token (FR-23).</summary>
     public enum ResumeResult

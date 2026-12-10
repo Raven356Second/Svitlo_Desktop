@@ -1,3 +1,5 @@
+using Svitlo_Desktop.Dto;
+
 namespace Svitlo_Desktop.Services
 {
     /// <summary>

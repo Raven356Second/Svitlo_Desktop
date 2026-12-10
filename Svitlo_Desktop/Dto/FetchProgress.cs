@@ -1,4 +1,4 @@
-namespace Svitlo_Desktop.Services
+namespace Svitlo_Desktop.Dto
 {
     /// <summary>What a running fetch reports to the UI (FR-6).</summary>
     public enum FetchProgress

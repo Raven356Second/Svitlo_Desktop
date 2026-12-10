@@ -1,4 +1,5 @@
 using Svitlo_Contracts.Schedules;
+using Svitlo_Desktop.Dto;
 
 namespace Svitlo_Desktop.Services
 {

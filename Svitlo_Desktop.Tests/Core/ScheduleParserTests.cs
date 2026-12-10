@@ -1,3 +1,4 @@
+using Svitlo_Core.Exceptions;
 using Svitlo_Core.Schedule;
 using Svitlo_Desktop.Tests.Core.TestData;
 

@@ -1,4 +1,4 @@
-namespace Svitlo_Api.Services
+namespace Svitlo_Api.Dto
 {
     /// <summary>Rate limits from the <c>RateLimits</c> section (Q25, Q27).</summary>
     public sealed class RequestLimitsOptions

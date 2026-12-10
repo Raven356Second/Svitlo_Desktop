@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Svitlo_Core.Schedule;
+using Svitlo_Desktop.Dto;
 
 namespace Svitlo_Desktop.Services
 {

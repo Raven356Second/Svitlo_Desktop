@@ -1,4 +1,4 @@
-namespace Svitlo_Desktop.Services
+namespace Svitlo_Desktop.Dto
 {
     /// <summary>
     /// The end of one page navigation, as the browser reports it.

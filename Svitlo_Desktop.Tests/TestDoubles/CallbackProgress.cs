@@ -1,4 +1,4 @@
-using Svitlo_Desktop.Services;
+using Svitlo_Desktop.Dto;
 
 namespace Svitlo_Desktop.Tests.TestDoubles
 {

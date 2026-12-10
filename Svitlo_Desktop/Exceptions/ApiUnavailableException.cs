@@ -1,4 +1,4 @@
-namespace Svitlo_Desktop.Services
+namespace Svitlo_Desktop.Exceptions
 {
     /// <summary>
     /// The API could not be used: no connection, a timeout, an untrusted certificate or a 503 answer. The app switches to

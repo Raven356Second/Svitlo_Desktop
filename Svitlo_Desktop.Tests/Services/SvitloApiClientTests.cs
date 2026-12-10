@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http;
 using Microsoft.Extensions.Logging.Abstractions;
+using Svitlo_Desktop.Dto;
+using Svitlo_Desktop.Exceptions;
 using Svitlo_Desktop.Services;
 using Svitlo_Desktop.Tests.TestDoubles;
 

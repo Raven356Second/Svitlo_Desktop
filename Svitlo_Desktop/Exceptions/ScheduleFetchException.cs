@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Svitlo_Desktop.Services
+namespace Svitlo_Desktop.Exceptions
 {
     /// <summary>A refresh could not read the schedule. The message is shown in the status bar (FR-5, FR-16).</summary>
     public sealed class ScheduleFetchException : Exception

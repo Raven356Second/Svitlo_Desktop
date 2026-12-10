@@ -1,4 +1,5 @@
 using Svitlo_Contracts.Schedules;
+using Svitlo_Desktop.Dto;
 using Svitlo_Desktop.Services;
 
 namespace Svitlo_Desktop.Tests.TestDoubles

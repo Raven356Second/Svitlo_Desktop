@@ -1,6 +1,6 @@
 using Svitlo_Contracts.Auth;
 
-namespace Svitlo_Api.Services
+namespace Svitlo_Api.Dto
 {
     /// <summary>The result of an account operation: the new tokens on success, or the reason it failed.</summary>
     public sealed record AuthOutcome(AuthStatus Status, TokenResponse? Tokens, string? Error)

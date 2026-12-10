@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Svitlo_Api.Data;
+using Svitlo_Api.Dto;
 using Svitlo_Contracts.Schedules;
 using Svitlo_Core.Schedule;
 

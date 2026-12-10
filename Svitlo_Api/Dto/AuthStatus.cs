@@ -1,4 +1,4 @@
-namespace Svitlo_Api.Services
+namespace Svitlo_Api.Dto
 {
     /// <summary>The outcome of an account operation.</summary>
     public enum AuthStatus

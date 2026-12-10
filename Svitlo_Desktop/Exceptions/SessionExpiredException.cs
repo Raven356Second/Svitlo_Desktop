@@ -1,4 +1,4 @@
-namespace Svitlo_Desktop.Services
+namespace Svitlo_Desktop.Exceptions
 {
     /// <summary>
     /// The user is not signed in, or the refresh token was rejected. The saved session is already deleted; the app switches

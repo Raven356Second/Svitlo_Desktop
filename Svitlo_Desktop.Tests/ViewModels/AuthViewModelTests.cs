@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Svitlo_Desktop.Exceptions;
 using Svitlo_Desktop.Services;
 using Svitlo_Desktop.Tests.TestDoubles;
 using Svitlo_Desktop.ViewModels;

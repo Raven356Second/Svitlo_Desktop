@@ -5,7 +5,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Svitlo_Contracts.Schedules;
+using Svitlo_Core.Exceptions;
 using Svitlo_Core.Schedule;
+using Svitlo_Desktop.Dto;
+using Svitlo_Desktop.Exceptions;
 using Svitlo_Desktop.Models;
 using Svitlo_Desktop.Services;
 

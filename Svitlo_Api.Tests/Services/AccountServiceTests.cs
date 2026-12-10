@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.IdentityModel.Tokens;
 using Svitlo_Api.Data;
+using Svitlo_Api.Dto;
 using Svitlo_Api.Services;
 using Svitlo_Api.Tests.TestInfrastructure;
 using Svitlo_Contracts.Auth;

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 using Svitlo_Api.Data;
+using Svitlo_Api.Dto;
 using Svitlo_Contracts.Auth;
 
 namespace Svitlo_Api.Services

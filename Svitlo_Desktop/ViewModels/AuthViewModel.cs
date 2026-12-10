@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using Svitlo_Desktop.Exceptions;
 using Svitlo_Desktop.Services;
 
 namespace Svitlo_Desktop.ViewModels

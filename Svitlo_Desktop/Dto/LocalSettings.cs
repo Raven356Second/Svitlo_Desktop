@@ -1,4 +1,4 @@
-namespace Svitlo_Desktop.Services
+namespace Svitlo_Desktop.Dto
 {
     /// <summary>The content of <c>settings.json</c>.</summary>
     public sealed class LocalSettings

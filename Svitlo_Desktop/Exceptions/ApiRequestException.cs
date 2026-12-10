@@ -1,4 +1,4 @@
-namespace Svitlo_Desktop.Services
+namespace Svitlo_Desktop.Exceptions
 {
     /// <summary>
     /// The API answered with an error other than 503, or with a response the app cannot read. The message is the API's

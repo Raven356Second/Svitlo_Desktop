@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using Svitlo_Api.Dto;
 using Svitlo_Api.Services;
 
 namespace Svitlo_Api.Infrastructure
