@@ -1,6 +1,6 @@
 # Requirements: DTEK Kyiv Region shutdown schedule viewer with an API server, accounts and shared change history
 
-> Status: **v3, all questions answered (Q1–Q28, see 7.0).** A separate ASP.NET Core Web API owns the database, and the desktop app has no database access. Users sign in with an account (login and password). Where a requirement below still says "follows Qn", the decision for Qn in 7.0 applies. Work starts with the prerequisite tasks PT-1 and PT-2, whose results must be written back here before the parser and fetcher are built.
+> Status: **v3, all questions answered (Q1–Q30, see 7.0). FR-31 and FR-32 (Ask, with Claude) added 2026-12-11.** A separate ASP.NET Core Web API owns the database, and the desktop app has no database access. Users sign in with an account (login and password). Where a requirement below still says "follows Qn", the decision for Qn in 7.0 applies. Work starts with the prerequisite tasks PT-1 and PT-2, whose results must be written back here before the parser and fetcher are built.
 >
 > All paths in this document are relative to the repository root.
 
@@ -742,6 +742,76 @@ These record how the desktop requirements are built. They change no requirement.
 
 **Logging (NFR-4).** Serilog with a rolling file (`logs\svitlo-.log`, 10 MB, 5 files). With `Log:Sink` = `EventLog`, the `Microsoft.Extensions.Logging.EventLog` provider writes to the source "Svitlo_Desktop" when it exists. Otherwise the app logs to the file and writes a warning there.
 
+### FR-31 Ask about the schedule (Claude)
+Requirement: A signed-in user can type a question about the stored schedule in plain language, for example "коли завтра ввечері не буде світла?" or "did tonight's outages change since this morning?". The answer streams into the window as Claude writes it.
+- **Where it runs.** Only the API talks to Claude. The desktop calls the API endpoint `POST /api/v1/ask` with its access token. The Anthropic API key exists only on the API server (FR-32), never in the desktop app, its configuration or its responses.
+- **Two steps on the API.**
+  1. **Understand (structured output).** The API sends the question to Claude with a JSON schema and gets back a query: queue, dates, a time window, the outage kind, the topic (outages, power, changes) and the answer language. The API checks every field before it uses any of them.
+  2. **Answer (streaming).** The API reads the matching versions from the database (FR-13, FR-14) and sends them, with the question, to Claude in a streaming request. Claude's text is passed to the desktop as it arrives.
+- **Answer language.** The answer is in the language of the question: Ukrainian or English (Q30). A question in another language is answered in Ukrainian.
+- **Facts only from the data.** Claude is told to answer only from the schedule data the API sends, to give times as Kyiv wall-clock times, and to say so when the data has nothing for the asked dates. A question that is not about the schedule gets a short reply saying what Ask can answer.
+- **Desktop panel.** An "Ask" panel below the schedule, shown only when signed in and the API is reachable:
+  - a question box (up to 500 characters), an Ask button (also Enter) and a Stop button
+  - a line that shows how the question was understood, for example "Queue 3.1 · 12.12, 13.12 · 18:00–24:00 · outages", shown as soon as the API sends it
+  - the answer text, which grows as it streams
+  - A new question or Stop cancels the running answer. The API then cancels its request to Claude.
+- **Limited mode.** The panel is hidden in limited mode (FR-17), because the answer is built from the shared history on the server.
+Acceptance criteria:
+- Given a signed-in user and stored versions for queue 3.1, When the user asks "when is there no power tomorrow evening?", Then the understood-as line shows queue 3.1, tomorrow's date in Kyiv and an evening window, and the answer lists tomorrow's evening outages of the latest version.
+- Given a question in Ukrainian, When the answer streams, Then it is in Ukrainian. Given a question in English, Then it is in English.
+- Given an answer is streaming, When the user clicks Stop, Then no more text is added, and the API cancels its Claude request.
+- Given the question names a queue other than the selected one, When Claude returns a valid queue, Then that queue is used; When it returns an unknown queue, Then the selected queue is used.
+- Given the asked dates have no stored versions, When the answer streams, Then it says there is no data for those dates and invents no times.
+- Given the API has no Anthropic key, When the user asks, Then the panel shows "Ask is not available on this server" and the rest of the app works as before.
+- Given an empty question or one over 500 characters, When the user asks, Then no request is sent and a validation message is shown; the API also rejects it with 400.
+- Given more than `RateLimits:AskPerMinute` questions from one account in a minute, When the next one is sent, Then the API returns 429 and the panel shows the server's reason, "Too many requests. Try again later."
+- Given an account that has asked `RateLimits:AskPerAccountPerDay` questions today (default 50), When it asks again, Then the API returns 429 "You have asked as many questions as allowed today. Try again tomorrow." without calling Claude. Other accounts are not affected.
+- Given `RateLimits:AskServerPerMinute` questions (default 20) from all accounts together in one minute, When any account asks again, Then the API returns 429 "Ask is busy right now. Try again in a minute." without calling Claude.
+- Given `RateLimits:AskServerPerDay` questions (default 500) from all accounts together on one Kyiv day, When any account asks again, Then the API returns 429 "Ask has answered as many questions as allowed today. Try again tomorrow." without calling Claude. This is the hard daily cap on Anthropic spending, which more accounts cannot get around.
+- These caps limit Anthropic spending. The daily count starts again at midnight Kyiv time; a refused question counts against neither cap. A question that is accepted counts even if Claude then fails, declines or does not understand it, because the Claude call may already have been paid for. The counts are in memory and start again when the API restarts.
+- Given Claude fails or declines mid-answer, When that happens, Then the text so far stays, and an error line is added below it.
+- Given limited mode, When the main window shows, Then the Ask panel is hidden.
+Related interactions: FR-13, FR-14, FR-17, FR-23, FR-25, NFR-4, NFR-8
+
+### FR-32 Ask design decisions (implementation of FR-31)
+These choices fill gaps FR-31 leaves open. Reviewers may object.
+
+**Route.** `POST /api/v1/ask`, token required, `RateLimits:AskPerMinute` per account (default 5), plus the daily and server-wide caps above (`AskQuota`). Body `AskRequest { Question, Queue }`, where Queue is the desktop's selected queue.
+- Before streaming: 400 for an empty or too long question or an unknown queue; 503 "Ask is not available on this server" without a key; 502 when step 1 fails: "Claude did not understand the question." when its query is not usable, "Claude declined to answer." on a refusal, and "Claude is not available right now. Try again later." for any other failure; 429 with the title of the limit that was hit.
+- Then `200 text/event-stream` (ASP.NET Core server-sent events). Event types, each with a JSON payload from `Svitlo_Contracts.Ask`:
+  - `query`: the checked query (`AskQueryDto`), sent once, first
+  - `delta`: `{ text }`, a piece of the answer
+  - `error`: `{ message }`, a short text for the user, after which the stream ends
+  - `done`: `{}`, the normal end
+- Step 1 runs before the response starts, so its failures are ordinary problem details.
+
+**Claude requests** (official `Anthropic` NuGet package, `Svitlo_Api` only):
+- Model from `Anthropic:Model`, default `claude-opus-5-5`, adaptive thinking.
+- Step 1: a non-streaming request with structured output (`output_config.format` with a JSON schema), effort `low`, `max_tokens` 2000. The system prompt gives today's date and weekday in Kyiv, the selected queue, the valid queues and the dates that have data.
+- Step 2: a streaming request, effort `medium`, `max_tokens` 4000. The data is sent as plain text lines such as `2026-12-12 v3 (recorded 14:05): 08:00–11:30 Definite; 18:00–19:00 Possible`. Only `text` deltas are forwarded.
+- Both requests turn on the server-side refusal fallback (beta `server-side-fallback-2026-07-01`, `fallbacks: "default"`). A refusal that still stands ends the stream with an `error` event, "Claude declined to answer".
+- The SDK's own retries (2) are used. No extra retry loop.
+
+**Query checks (step 1 output).**
+- `queue`: kept when `QueuesHelper.IsValid`, otherwise the request's queue.
+- `dates`: at most 7, each a valid `yyyy-MM-dd`; duplicates dropped. No dates means today in Kyiv.
+- `fromTime` / `toTime`: `HH:mm` from 00:00 to 24:00. The start is rounded down and the end up to the half hour, so the asked time stays inside the window. A missing, malformed or reversed window means the whole day.
+- `kind`: `any`, `definite` or `possible`; `topic`: `outages`, `power` or `changes`; `language`: `uk` or `en`. Unknown values become `any`, `outages` and `uk`.
+
+**Data sent to Claude (step 2).** For each date: the latest version's intervals. For the `changes` topic, every version of the date, at most the last 20. Data comes from `ScheduleQueryService`. Nothing about accounts is sent.
+
+**API key.** `Anthropic:ApiKey`, read from user secrets in Development or the `Anthropic__ApiKey` environment variable in production, never from a committed file. Without a key the API starts normally, logs one warning, and answers `/api/v1/ask` with 503.
+
+**Privacy.** The question text and the schedule data for the asked dates are sent to Anthropic. The login, the account GUID and tokens are not. The API logs, per question, the account GUID, the question length, the checked query, token usage and duration, never the question text or the key.
+
+**Desktop.**
+- `ISvitloApiClient.AskAsync(question, queue, cancellationToken)` returns `IAsyncEnumerable<AskStreamEvent>` (`AskUnderstood`, `AskText`, `AskFailed`). It uses the same 401 renewal as other calls, and its own timeout `Api:AskTimeoutSeconds` (default 120) for the whole answer.
+- A 503 with the "not available" title becomes `AskUnavailableException`, so the panel can show the message and stay out of limited mode. Other failures follow FR-30.
+- Once the stream has started, a timeout, a broken connection, a stream that ends without `done` or an unreadable event ends the answer with `AskFailed`; the text so far stays. A cancellation by the user ends it silently.
+- `AskViewModel` owns the panel; `MainViewModel` exposes it and shows it in online mode only.
+
+**Tests.** Claude sits behind `IAskModel` (`Services/Interfaces`), implemented by `ClaudeAskModel`. API tests replace it with `FakeAskModel` and check the route, the checks, the event order, cancellation and the 503 without a key. `ClaudeAskModel` is tested against canned Anthropic responses (`CannedAnthropicHandler`, through an internal constructor that takes the `HttpClient`), which checks the request it sends: structured output, effort, adaptive thinking, the fallback and streaming. Desktop tests check the SSE parsing, the client errors and the view model with `FakeHttpHandler` and `FakeApiClient`. Nothing in the tests calls Anthropic.
+
 ## 5. Non-functional requirements
 
 - **NFR-1 UI responsiveness.** Fetching, parsing, API calls, sign-in and the health check shall run asynchronously. The UI thread shall not be blocked for more than 100 ms by any of them. Test: during a refresh and during the startup check, the window can be moved and the lists scrolled.
@@ -796,6 +866,7 @@ These record how the desktop requirements are built. They change no requirement.
     - no DDL outside Development
   - **Brute-force protection and trust in submitted data:** Q27 and Q25.
   - **DTEK site:** the desktop app makes no requests to it except user-triggered page loads, and never bypasses bot protection.
+  - **Anthropic API key (FR-31):** kept only on the API server, in user secrets or an environment variable. It is never committed, logged, or sent to the desktop app. The desktop app never calls Anthropic.
 - **NFR-9 Time handling.**
   - FetchedAtUtc and RecordedAtUtc are stored in UTC.
   - ScheduleDate and interval times are wall-clock times in Europe/Kyiv.
@@ -887,6 +958,9 @@ These record how the desktop requirements are built. They change no requirement.
 
   See FR-22, FR-23.
 - **Q28 (password change and recovery)** → There is an in-app Change password screen. It asks for the current and new password, keeps the GUID and revokes other sessions. An administrator resets a forgotten password with a documented command. Accounts are not deleted. If one ever is, its versions are kept with CreatedByUserId set to null. See FR-27, FR-28.
+
+- **Q29 (Claude feature, 2026-12-11)** → "Ask" only: natural-language questions over the stored schedule, with structured output for the query and a streamed answer. A per-day "Explain this day" summary was offered and not chosen. See FR-31, FR-32.
+- **Q30 (answer language, 2026-12-11)** → The user answered "Both". Read as: Ask answers in the language of the question, Ukrainian or English. See FR-31.
 
 No open questions remain. Implementation may start with PT-1 and PT-2. FR-5 to FR-9 wait for their results.
 

@@ -61,6 +61,10 @@ builder.Services.AddScoped<RetentionPruner>();
 builder.Services.AddSingleton<ISchemaVerifier, SchemaVerifier>();
 builder.Services.AddSingleton<DatabaseStatus>();
 builder.Services.AddHostedService<RetentionPruningService>();
+builder.Services.AddOptions<AnthropicOptions>().BindConfiguration(AnthropicOptions.SectionName);
+builder.Services.AddSingleton<IAskModel, ClaudeAskModel>();
+builder.Services.AddScoped<AskService>();
+builder.Services.AddSingleton<AskQuota>();
 
 WebApplication app = builder.Build();
 
@@ -72,6 +76,10 @@ if (args.Length > 0 && args[0] == PasswordResetCommand.Name)
 
 // Fails fast outside Development when no signing key is configured.
 app.Services.GetRequiredService<JwtSigningKey>();
+if (!app.Services.GetRequiredService<IAskModel>().IsConfigured)
+{
+    app.Logger.LogWarning("No Anthropic API key is configured (Anthropic:ApiKey). Ask answers 503; everything else works.");
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -93,6 +101,7 @@ app.MapHealthEndpoints();
 app.MapAuthEndpoints();
 app.MapScheduleEndpoints();
 app.MapSettingsEndpoints();
+app.MapAskEndpoints();
 
 await app.RunAsync();
 return 0;

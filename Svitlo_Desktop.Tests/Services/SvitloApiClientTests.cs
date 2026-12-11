@@ -19,17 +19,6 @@ namespace Svitlo_Desktop.Tests.Services
             return new SvitloApiClient(new FakeHttpClientFactory(handler), settings, tokens, NullLogger<SvitloApiClient>.Instance);
         }
 
-        private static string Tokens(string access, string refresh)
-        {
-            return "{\"accessToken\":\"" + access + "\",\"accessTokenExpiresAtUtc\":\"2026-12-03T10:15:00Z\"," +
-                "\"refreshToken\":\"" + refresh + "\",\"refreshTokenExpiresAtUtc\":\"2027-01-02T10:00:00Z\"}";
-        }
-
-        private static HttpResponseMessage Problem(HttpStatusCode status, string title)
-        {
-            return FakeHttpHandler.Json(status, "{\"title\":\"" + title + "\",\"status\":" + (int)status + "}");
-        }
-
         [Fact(DisplayName = "Reports the server as available when /health answers 200")]
         public async Task Health_200_IsAvailable()
         {
@@ -84,7 +73,7 @@ namespace Svitlo_Desktop.Tests.Services
         [Fact(DisplayName = "Keeps only the refresh token in the token store after sign-in, and sends the password once")]
         public async Task SignIn_Success_StoresRefreshToken()
         {
-            FakeHttpHandler handler = new FakeHttpHandler(request => Task.FromResult(FakeHttpHandler.Json(HttpStatusCode.OK, Tokens("access-1", "refresh-1"))));
+            FakeHttpHandler handler = new FakeHttpHandler(request => Task.FromResult(FakeHttpHandler.Json(HttpStatusCode.OK, ApiResponses.Tokens("access-1", "refresh-1"))));
             InMemoryTokenStore tokens = new InMemoryTokenStore();
             SvitloApiClient client = CreateClient(handler, tokens);
 
@@ -100,7 +89,7 @@ namespace Svitlo_Desktop.Tests.Services
         [Fact(DisplayName = "Shows the server's message when sign-in is refused, and stays signed out")]
         public async Task SignIn_Rejected_ThrowsWithServerMessage()
         {
-            FakeHttpHandler handler = new FakeHttpHandler(request => Task.FromResult(Problem(HttpStatusCode.Unauthorized, "Login or password is incorrect")));
+            FakeHttpHandler handler = new FakeHttpHandler(request => Task.FromResult(ApiResponses.Problem(HttpStatusCode.Unauthorized, "Login or password is incorrect")));
             SvitloApiClient client = CreateClient(handler, new InMemoryTokenStore());
 
             ApiRequestException exception = await Assert.ThrowsAsync<ApiRequestException>(
@@ -118,12 +107,12 @@ namespace Svitlo_Desktop.Tests.Services
                 string path = request.RequestUri!.AbsolutePath;
                 if (path == "/api/v1/auth/refresh")
                 {
-                    return Task.FromResult(FakeHttpHandler.Json(HttpStatusCode.OK, Tokens("access-2", "refresh-2")));
+                    return Task.FromResult(FakeHttpHandler.Json(HttpStatusCode.OK, ApiResponses.Tokens("access-2", "refresh-2")));
                 }
 
                 if (path == "/api/v1/auth/sign-in")
                 {
-                    return Task.FromResult(FakeHttpHandler.Json(HttpStatusCode.OK, Tokens("access-1", "refresh-1")));
+                    return Task.FromResult(FakeHttpHandler.Json(HttpStatusCode.OK, ApiResponses.Tokens("access-1", "refresh-1")));
                 }
 
                 bool fresh = request.Headers.Authorization?.Parameter == "access-2";
@@ -152,11 +141,11 @@ namespace Svitlo_Desktop.Tests.Services
                 string path = request.RequestUri!.AbsolutePath;
                 if (path == "/api/v1/auth/sign-in")
                 {
-                    return Task.FromResult(FakeHttpHandler.Json(HttpStatusCode.OK, Tokens("access-1", "refresh-1")));
+                    return Task.FromResult(FakeHttpHandler.Json(HttpStatusCode.OK, ApiResponses.Tokens("access-1", "refresh-1")));
                 }
 
                 return Task.FromResult(path == "/api/v1/auth/refresh"
-                    ? Problem(HttpStatusCode.Unauthorized, "Session expired – sign in again")
+                    ? ApiResponses.Problem(HttpStatusCode.Unauthorized, "Session expired – sign in again")
                     : new HttpResponseMessage(HttpStatusCode.Unauthorized));
             });
             InMemoryTokenStore tokens = new InMemoryTokenStore();
@@ -179,7 +168,7 @@ namespace Svitlo_Desktop.Tests.Services
                 string path = request.RequestUri!.AbsolutePath;
                 if (path == "/api/v1/auth/sign-in" || path == "/api/v1/auth/refresh")
                 {
-                    return Task.FromResult(FakeHttpHandler.Json(HttpStatusCode.OK, Tokens("access-1", "refresh-1")));
+                    return Task.FromResult(FakeHttpHandler.Json(HttpStatusCode.OK, ApiResponses.Tokens("access-1", "refresh-1")));
                 }
 
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized));
@@ -205,14 +194,14 @@ namespace Svitlo_Desktop.Tests.Services
                 string path = request.RequestUri!.AbsolutePath;
                 if (path == "/api/v1/auth/sign-in")
                 {
-                    return FakeHttpHandler.Json(HttpStatusCode.OK, Tokens("access-1", "refresh-1"));
+                    return FakeHttpHandler.Json(HttpStatusCode.OK, ApiResponses.Tokens("access-1", "refresh-1"));
                 }
 
                 if (path == "/api/v1/auth/refresh")
                 {
                     refreshStarted.SetResult();
                     await releaseRefresh.Task;
-                    return FakeHttpHandler.Json(HttpStatusCode.OK, Tokens("access-2", "refresh-2"));
+                    return FakeHttpHandler.Json(HttpStatusCode.OK, ApiResponses.Tokens("access-2", "refresh-2"));
                 }
 
                 if (path == "/api/v1/auth/sign-out")
@@ -252,12 +241,12 @@ namespace Svitlo_Desktop.Tests.Services
                 {
                     Interlocked.Increment(ref refreshes);
                     await Task.Delay(50);
-                    return FakeHttpHandler.Json(HttpStatusCode.OK, Tokens("access-2", "refresh-2"));
+                    return FakeHttpHandler.Json(HttpStatusCode.OK, ApiResponses.Tokens("access-2", "refresh-2"));
                 }
 
                 if (path == "/api/v1/auth/sign-in")
                 {
-                    return FakeHttpHandler.Json(HttpStatusCode.OK, Tokens("access-1", "refresh-1"));
+                    return FakeHttpHandler.Json(HttpStatusCode.OK, ApiResponses.Tokens("access-1", "refresh-1"));
                 }
 
                 return request.Headers.Authorization?.Parameter == "access-2"
@@ -278,7 +267,7 @@ namespace Svitlo_Desktop.Tests.Services
         [Fact(DisplayName = "Resumes a saved session at startup by exchanging the stored refresh token")]
         public async Task Resume_StoredToken_SignsIn()
         {
-            FakeHttpHandler handler = new FakeHttpHandler(request => Task.FromResult(FakeHttpHandler.Json(HttpStatusCode.OK, Tokens("access-9", "refresh-9"))));
+            FakeHttpHandler handler = new FakeHttpHandler(request => Task.FromResult(FakeHttpHandler.Json(HttpStatusCode.OK, ApiResponses.Tokens("access-9", "refresh-9"))));
             InMemoryTokenStore tokens = new InMemoryTokenStore("refresh-8");
             SvitloApiClient client = CreateClient(handler, tokens);
 
@@ -317,8 +306,8 @@ namespace Svitlo_Desktop.Tests.Services
         public async Task DataCall_503_ThrowsUnavailable()
         {
             FakeHttpHandler handler = new FakeHttpHandler(request => Task.FromResult(request.RequestUri!.AbsolutePath == "/api/v1/auth/sign-in"
-                ? FakeHttpHandler.Json(HttpStatusCode.OK, Tokens("access-1", "refresh-1"))
-                : Problem(HttpStatusCode.ServiceUnavailable, "Database unavailable")));
+                ? FakeHttpHandler.Json(HttpStatusCode.OK, ApiResponses.Tokens("access-1", "refresh-1"))
+                : ApiResponses.Problem(HttpStatusCode.ServiceUnavailable, "Database unavailable")));
             SvitloApiClient client = CreateClient(handler, new InMemoryTokenStore());
             await client.SignInAsync("alice", "secret password", CancellationToken.None);
 
@@ -332,8 +321,8 @@ namespace Svitlo_Desktop.Tests.Services
         public async Task DataCall_400_ThrowsRequestError()
         {
             FakeHttpHandler handler = new FakeHttpHandler(request => Task.FromResult(request.RequestUri!.AbsolutePath == "/api/v1/auth/sign-in"
-                ? FakeHttpHandler.Json(HttpStatusCode.OK, Tokens("access-1", "refresh-1"))
-                : Problem(HttpStatusCode.BadRequest, "Unknown queue.")));
+                ? FakeHttpHandler.Json(HttpStatusCode.OK, ApiResponses.Tokens("access-1", "refresh-1"))
+                : ApiResponses.Problem(HttpStatusCode.BadRequest, "Unknown queue.")));
             SvitloApiClient client = CreateClient(handler, new InMemoryTokenStore());
             await client.SignInAsync("alice", "secret password", CancellationToken.None);
 
@@ -364,7 +353,7 @@ namespace Svitlo_Desktop.Tests.Services
                 if (!signedIn)
                 {
                     signedIn = true;
-                    return Task.FromResult(FakeHttpHandler.Json(HttpStatusCode.OK, Tokens("access-1", "refresh-1")));
+                    return Task.FromResult(FakeHttpHandler.Json(HttpStatusCode.OK, ApiResponses.Tokens("access-1", "refresh-1")));
                 }
 
                 throw new HttpRequestException("Connection refused");
@@ -384,7 +373,7 @@ namespace Svitlo_Desktop.Tests.Services
         public async Task GetVersions_UsesIsoDateRoute()
         {
             FakeHttpHandler handler = new FakeHttpHandler(request => Task.FromResult(request.RequestUri!.AbsolutePath == "/api/v1/auth/sign-in"
-                ? FakeHttpHandler.Json(HttpStatusCode.OK, Tokens("access-1", "refresh-1"))
+                ? FakeHttpHandler.Json(HttpStatusCode.OK, ApiResponses.Tokens("access-1", "refresh-1"))
                 : FakeHttpHandler.Json(HttpStatusCode.OK, "[]")));
             SvitloApiClient client = CreateClient(handler, new InMemoryTokenStore());
             await client.SignInAsync("alice", "secret password", CancellationToken.None);

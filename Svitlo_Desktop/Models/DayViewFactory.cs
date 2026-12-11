@@ -37,7 +37,7 @@ namespace Svitlo_Desktop.Models
 
         private static string Describe(CellDiff diff)
         {
-            string text = DayGridHelper.FormatRange(diff.Cell, diff.Cell + 1) + " " + diff.Current;
+            string text = DayGridHelper.FormatInterval(diff.Cell, diff.Cell + 1, diff.Current.ToString());
             switch (diff.Change)
             {
                 case CellChange.Added:

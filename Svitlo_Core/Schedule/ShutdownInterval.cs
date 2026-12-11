@@ -47,7 +47,7 @@ namespace Svitlo_Core.Schedule
         /// <summary>Formats the interval as "HH:mm–HH:mm Kind", for example "08:00–11:30 Definite".</summary>
         public override string ToString()
         {
-            return DayGridHelper.FormatRange(StartCell, EndCell) + " " + Kind;
+            return DayGridHelper.FormatInterval(StartCell, EndCell, Kind.ToString());
         }
     }
 }

@@ -12,6 +12,9 @@ namespace Svitlo_Desktop.Exceptions
             StatusCode = statusCode;
         }
 
+        /// <summary>How the message starts when the API gave no problem title.</summary>
+        public const string NoTitlePrefix = "The server answered HTTP ";
+
         public int StatusCode { get; }
     }
 }

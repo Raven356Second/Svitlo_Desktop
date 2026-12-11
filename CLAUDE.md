@@ -8,6 +8,7 @@ A WPF desktop app plus an ASP.NET Core Web API.
 - The API stores every changed version in SQL Server. Versions are shared by all users.
 - The desktop app shows how a day's shutdown intervals changed: added time in **red**, removed time in **green**, and a change between Definite and Possible outages in orange.
 - Users who don't sign in, or can't reach the API, get limited mode: a live view with no saving or history.
+- Signed-in users can ask questions about the stored schedule in plain language ("Ask"). The API asks Claude through the official Anthropic SDK and streams the answer to the desktop as server-sent events.
 
 Full requirements, including the decisions log: [docs/requirements.md](docs/requirements.md).
 
@@ -19,6 +20,7 @@ Full requirements, including the decisions log: [docs/requirements.md](docs/requ
 - `Svitlo_Api`: ASP.NET Core Web API, .NET 10.
   - The only project that uses EF Core and SQL Server: LocalDB in Development, a LAN SQL Server with integrated security in Production.
   - Handles accounts: `PasswordHasher` hashing, JWT access tokens, rotating refresh tokens.
+  - The only project that calls Claude, with the `Anthropic` package. The Anthropic API key lives only here.
   - Prunes old data with a hosted service.
 - `Svitlo_Core`, `net10.0`, pure logic: parser, interval merge, content hash, diff. Used by both apps. Exception types are in `Exceptions/`, helpers (`KyivTimeHelper`, `DayGridHelper`, `QueuesHelper`) in `Helpers/`.
 - `Svitlo_Contracts`, `net10.0`: request and response DTOs only.
@@ -40,9 +42,10 @@ Folders inside `Svitlo_Api`:
 - `Endpoints/`: minimal API route groups
 - `Infrastructure/`: middleware, exception handling, rate-limit policies
 - `Services/`
-  - `Services/Interfaces/`: `ISchemaVerifier`
+  - `Services/Interfaces/`: `ISchemaVerifier`, `IAskModel`
+- `Exceptions/`: exception types (`AskModelException`)
 - `Dto/`: records, data classes, options classes and result enums used by the services (EF entities stay in `Data/`)
-- `Helpers/`: static helpers (`SafeTextHelper`, `AccountClaimsHelper`, `CredentialRulesHelper`, `RefreshTokenHelper`, `DatabaseSetupHelper`)
+- `Helpers/`: static helpers (`SafeTextHelper`, `AccountClaimsHelper`, `CredentialRulesHelper`, `RefreshTokenHelper`, `DatabaseSetupHelper`, `AskQueryHelper`, `AskDataHelper`)
 
 ## Commands
 ```powershell
@@ -61,6 +64,7 @@ dotnet ef migrations script --idempotent --project Svitlo_Api
 - Production migrations are applied by the deployment step, using the idempotent script. See [docs/operations.md](docs/operations.md).
 - The `Category=LocalDb` tests need SQL Server LocalDB. The filter above skips them.
 - The API reads `Jwt:SigningKey` from user secrets or an environment variable. Without one, Development uses a random key per run.
+- Ask needs `Anthropic:ApiKey` in the API, from user secrets (`dotnet user-secrets set "Anthropic:ApiKey" "<key>" --project Svitlo_Api`) or the `Anthropic__ApiKey` environment variable. Without it, Ask answers 503 and the rest works.
 - The desktop app connects to the local API (`https://localhost:7113/`) only with `DOTNET_ENVIRONMENT=Development`. Without it, `Api:BaseUrl` is empty and the app runs in limited mode ("Server not configured").
 
 ## Rules
@@ -75,7 +79,8 @@ dotnet ef migrations script --idempotent --project Svitlo_Api
 - Desktop code-behind holds only view concerns, such as hosting WebView2. Keep WebView2 behind `IScheduleSource`, so the parser, diff and API client can be tested without a browser.
 - Schedule dates and interval times are wall-clock times in the Europe/Kyiv time zone. All timestamps are stored in UTC. Version order comes from the server's `Version` column, never from client clocks.
 - Never try to bypass or spoof the site's bot protection. If a check page appears, show the page to the user and let them complete it.
-- Never commit secrets: no SQL credentials and no JWT signing key in any `appsettings*.json`.
+- Never commit secrets: no SQL credentials, no JWT signing key and no Anthropic API key in any `appsettings*.json`.
+- Only `Svitlo_Api` calls Anthropic. The desktop app never holds or receives the Anthropic API key. Tests never call Anthropic: use `FakeAskModel` or `CannedAnthropicHandler`.
 - Never disable TLS certificate validation.
 - Never log passwords, tokens or `Authorization` headers.
 - The desktop app stores only the refresh token, encrypted with DPAPI.

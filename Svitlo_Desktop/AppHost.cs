@@ -48,6 +48,7 @@ namespace Svitlo_Desktop
             services.AddSingleton<BrowserPageHost>();
             services.AddSingleton<IScheduleSource, ScheduleFetcher>();
             services.AddSingleton<AuthViewModel>();
+            services.AddSingleton<AskViewModel>();
             services.AddSingleton<MainViewModel>();
             services.AddSingleton<MainWindow>();
 

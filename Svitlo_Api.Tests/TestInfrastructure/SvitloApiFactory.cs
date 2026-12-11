@@ -52,6 +52,11 @@ namespace Svitlo_Api.Tests.TestInfrastructure
                 { "RateLimits:SubmitPerMinute", "1000" },
                 { "RateLimits:SignInPerMinute", "1000" },
                 { "RateLimits:RegisterPerHour", "1000" },
+                { "RateLimits:AskPerMinute", "1000" },
+                { "RateLimits:AskPerAccountPerDay", "1000" },
+                { "RateLimits:AskServerPerMinute", "1000" },
+                { "RateLimits:AskServerPerDay", "1000" },
+                { "Anthropic:ApiKey", string.Empty },
             };
             if (settings != null)
             {
@@ -82,6 +87,9 @@ namespace Svitlo_Api.Tests.TestInfrastructure
             return new SvitloApiFactory(null, true, "SvitloTests_" + Guid.NewGuid().ToString("N"));
         }
 
+        /// <summary>When set before the first request, replaces the Claude model (FR-32), so no test calls Anthropic.</summary>
+        public IAskModel? AskModel { get; set; }
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
@@ -103,6 +111,12 @@ namespace Svitlo_Api.Tests.TestInfrastructure
                 {
                     services.RemoveAll<ISchemaVerifier>();
                     services.AddSingleton<ISchemaVerifier, AlwaysCurrentSchemaVerifier>();
+                }
+
+                if (AskModel != null)
+                {
+                    services.RemoveAll<IAskModel>();
+                    services.AddSingleton(AskModel);
                 }
 
                 ServiceDescriptor pruning = services.Single(

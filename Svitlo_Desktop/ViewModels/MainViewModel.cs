@@ -18,7 +18,7 @@ namespace Svitlo_Desktop.ViewModels
 {
     /// <summary>
     /// The main window: queue and date selection, refresh, the timeline with diffs, the history, the status bar and limited
-    /// mode (FR-3, FR-4, FR-11–FR-17, FR-24, FR-26).
+    /// mode (FR-3, FR-4, FR-11–FR-17, FR-24, FR-26); it also hosts the Ask panel (FR-31).
     /// </summary>
     public sealed partial class MainViewModel : ObservableObject
     {
@@ -103,6 +103,7 @@ namespace Svitlo_Desktop.ViewModels
             IScheduleSource source,
             ILocalSettingsStore localSettings,
             AuthViewModel auth,
+            AskViewModel ask,
             TimeProvider time,
             ILogger<MainViewModel> logger)
         {
@@ -116,9 +117,14 @@ namespace Svitlo_Desktop.ViewModels
             Auth.ContinuedWithoutSignIn += (sender, args) => EnterLimitedMode(ConnectionMode.NotSignedIn, null);
             Auth.PasswordChanged += (sender, args) => StatusText = "Password changed";
             Auth.ConnectionFailed += (sender, exception) => HandleFailure(exception);
+            Ask = ask;
+            Ask.ConnectionFailed += (sender, exception) => HandleFailure(exception);
         }
 
         public AuthViewModel Auth { get; }
+
+        /// <summary>The Ask panel (FR-31), shown only when signed in.</summary>
+        public AskViewModel Ask { get; }
 
         public IReadOnlyList<string> Queues { get; } = QueuesHelper.All;
 
@@ -239,6 +245,14 @@ namespace Svitlo_Desktop.ViewModels
             }
 
             await ReloadDatesAsync(null);
+        }
+
+        partial void OnModeChanged(ConnectionMode value)
+        {
+            if (value != ConnectionMode.Online)
+            {
+                Ask.Stop();
+            }
         }
 
         private void EnterLimitedMode(ConnectionMode mode, string? detail)
@@ -477,6 +491,7 @@ namespace Svitlo_Desktop.ViewModels
 
         partial void OnSelectedQueueChanged(string? value)
         {
+            Ask.Queue = value;
             if (_suppressSelectionHandlers || value == null)
             {
                 return;
