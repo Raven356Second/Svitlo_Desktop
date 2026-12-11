@@ -4,8 +4,11 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Net.ServerSentEvents;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using Svitlo_Contracts.Ask;
 using Svitlo_Contracts.Auth;
 using Svitlo_Contracts.Schedules;
 using Svitlo_Contracts.Settings;
@@ -25,6 +28,10 @@ namespace Svitlo_Desktop.Services
         public const string HttpClientName = "SvitloApi";
 
         private const int MaxMessageLength = 200;
+
+        private const string AskStreamEnded = "The connection to the server ended before the answer was complete.";
+
+        private const string AskUnreadable = "The server sent an answer the app cannot read.";
 
         private readonly IHttpClientFactory _httpClients;
         private readonly ApiSettings _settings;
@@ -211,6 +218,147 @@ namespace Svitlo_Desktop.Services
             }
         }
 
+        public async IAsyncEnumerable<AskStreamEvent> AskAsync(
+            string question,
+            string queue,
+            [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            using (CancellationTokenSource timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+            {
+                timeoutSource.CancelAfter(_settings.AskTimeout);
+                HttpResponseMessage? response = null;
+                Stream? opened = null;
+                AskFailed? failure = null;
+                try
+                {
+                    // Only the whole-answer timeout above applies, so a slow answer always ends as AskFailed, never as "server unavailable".
+                    response = await SendAuthorizedAsync(
+                        HttpMethod.Post,
+                        "api/v1/ask",
+                        new AskRequest(question, queue),
+                        Timeout.InfiniteTimeSpan,
+                        HttpCompletionOption.ResponseHeadersRead,
+                        timeoutSource.Token);
+                    opened = await response.Content.ReadAsStreamAsync(timeoutSource.Token);
+                }
+                catch (ApiUnavailableException ex) when (ex.Message == AskEventNames.NotAvailableTitle)
+                {
+                    response?.Dispose();
+                    throw new AskUnavailableException(ex.Message);
+                }
+                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                {
+                    response?.Dispose();
+                    failure = new AskFailed(AskTookTooLong());
+                }
+                catch (Exception ex) when (response != null && (ex is IOException || ex is HttpRequestException))
+                {
+                    _logger.LogWarning(ex, "The Ask answer stream could not be opened.");
+                    response.Dispose();
+                    failure = new AskFailed(AskStreamEnded);
+                }
+
+                if (failure != null)
+                {
+                    yield return failure;
+                    yield break;
+                }
+
+                using (response!)
+                using (Stream stream = opened!)
+                {
+                    IAsyncEnumerator<SseItem<string>> events = SseParser.Create(stream).EnumerateAsync(timeoutSource.Token).GetAsyncEnumerator(timeoutSource.Token);
+                    try
+                    {
+                        while (true)
+                        {
+                            AskStreamEvent? next;
+                            bool done = false;
+                            try
+                            {
+                                if (!await events.MoveNextAsync())
+                                {
+                                    next = new AskFailed(AskStreamEnded);
+                                }
+                                else
+                                {
+                                    done = events.Current.EventType == AskEventNames.Done;
+                                    next = ToAskEvent(events.Current);
+                                }
+                            }
+                            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                            {
+                                next = new AskFailed(AskTookTooLong());
+                            }
+                            catch (Exception ex) when (ex is IOException || ex is HttpRequestException)
+                            {
+                                _logger.LogWarning(ex, "The Ask answer stream broke.");
+                                next = new AskFailed(AskStreamEnded);
+                            }
+
+                            if (done)
+                            {
+                                yield break;
+                            }
+
+                            if (next == null)
+                            {
+                                continue;
+                            }
+
+                            yield return next;
+                            if (next is AskFailed)
+                            {
+                                yield break;
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        await events.DisposeAsync();
+                    }
+                }
+            }
+        }
+
+        private string AskTookTooLong()
+        {
+            return "The answer took longer than " + _settings.AskTimeout.TotalSeconds.ToString(CultureInfo.InvariantCulture) + " s.";
+        }
+
+        /// <summary>Cuts a message from the server to <see cref="MaxMessageLength"/> characters.</summary>
+        private static string LimitMessage(string message)
+        {
+            return message.Length > MaxMessageLength ? message.Substring(0, MaxMessageLength) : message;
+        }
+
+        /// <summary>Turns one server-sent event into an <see cref="AskStreamEvent"/>; null for <c>done</c> and unknown types.</summary>
+        private static AskStreamEvent? ToAskEvent(SseItem<string> item)
+        {
+            try
+            {
+                switch (item.EventType)
+                {
+                    case AskEventNames.Query:
+                        AskQueryDto? query = JsonSerializer.Deserialize<AskQueryDto>(item.Data, JsonSerializerOptions.Web);
+                        return query == null ? new AskFailed(AskUnreadable) : new AskUnderstood(query);
+                    case AskEventNames.Delta:
+                        AskTextDto? text = JsonSerializer.Deserialize<AskTextDto>(item.Data, JsonSerializerOptions.Web);
+                        return text == null ? new AskFailed(AskUnreadable) : new AskText(text.Text);
+                    case AskEventNames.Error:
+                        AskErrorDto? error = JsonSerializer.Deserialize<AskErrorDto>(item.Data, JsonSerializerOptions.Web);
+                        string message = string.IsNullOrWhiteSpace(error?.Message) ? AskUnreadable : error.Message;
+                        return new AskFailed(LimitMessage(message));
+                    default:
+                        return null;
+                }
+            }
+            catch (JsonException)
+            {
+                return new AskFailed(AskUnreadable);
+            }
+        }
+
         private static string QueuePath(string queue)
         {
             return "api/v1/queues/" + Uri.EscapeDataString(queue);
@@ -222,15 +370,30 @@ namespace Svitlo_Desktop.Services
         }
 
         /// <summary>Sends a request with the access token; on 401 renews the token once and sends it again.</summary>
-        private async Task<HttpResponseMessage> SendAuthorizedAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+        private Task<HttpResponseMessage> SendAuthorizedAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+        {
+            return SendAuthorizedAsync(method, path, body, _settings.RequestTimeout, HttpCompletionOption.ResponseContentRead, cancellationToken);
+        }
+
+        /// <summary>
+        /// Sends a request with the access token; on 401 renews the token once and sends it again. With
+        /// <see cref="HttpCompletionOption.ResponseHeadersRead"/> the body is left for the caller to stream.
+        /// </summary>
+        private async Task<HttpResponseMessage> SendAuthorizedAsync(
+            HttpMethod method,
+            string path,
+            object? body,
+            TimeSpan timeout,
+            HttpCompletionOption completion,
+            CancellationToken cancellationToken)
         {
             string accessToken = Volatile.Read(ref _accessToken) ?? throw new SessionExpiredException("Not signed in");
-            HttpResponseMessage response = await SendAsync(() => CreateRequest(method, path, body, accessToken), _settings.RequestTimeout, cancellationToken);
+            HttpResponseMessage response = await SendAsync(() => CreateRequest(method, path, body, accessToken), timeout, completion, cancellationToken);
             if (response.StatusCode == HttpStatusCode.Unauthorized)
             {
                 response.Dispose();
                 string renewed = await RenewAfterRejectionAsync(accessToken, cancellationToken);
-                response = await SendAsync(() => CreateRequest(method, path, body, renewed), _settings.RequestTimeout, cancellationToken);
+                response = await SendAsync(() => CreateRequest(method, path, body, renewed), timeout, completion, cancellationToken);
                 if (response.StatusCode == HttpStatusCode.Unauthorized)
                 {
                     // A fresh token was refused too, for example because the account no longer exists.
@@ -326,7 +489,20 @@ namespace Svitlo_Desktop.Services
         }
 
         /// <summary>Sends one request with its own timeout, turning network failures and timeouts into <see cref="ApiUnavailableException"/>.</summary>
-        private async Task<HttpResponseMessage> SendAsync(Func<HttpRequestMessage> createRequest, TimeSpan timeout, CancellationToken cancellationToken)
+        private Task<HttpResponseMessage> SendAsync(Func<HttpRequestMessage> createRequest, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            return SendAsync(createRequest, timeout, HttpCompletionOption.ResponseContentRead, cancellationToken);
+        }
+
+        /// <summary>
+        /// Sends one request with its own timeout, turning network failures and timeouts into <see cref="ApiUnavailableException"/>.
+        /// The timeout covers the response headers, and with <see cref="HttpCompletionOption.ResponseContentRead"/> also the body.
+        /// </summary>
+        private async Task<HttpResponseMessage> SendAsync(
+            Func<HttpRequestMessage> createRequest,
+            TimeSpan timeout,
+            HttpCompletionOption completion,
+            CancellationToken cancellationToken)
         {
             if (_settings.BaseUrl == null)
             {
@@ -342,7 +518,7 @@ namespace Svitlo_Desktop.Services
                 timeoutSource.CancelAfter(timeout);
                 try
                 {
-                    return await client.SendAsync(request, timeoutSource.Token);
+                    return await client.SendAsync(request, completion, timeoutSource.Token);
                 }
                 catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
                 {
@@ -376,7 +552,7 @@ namespace Svitlo_Desktop.Services
         /// <summary>Returns the problem-details title (or detail), or a generic text with the status code.</summary>
         private static async Task<string> ReadProblemAsync(HttpResponseMessage response, CancellationToken cancellationToken)
         {
-            string fallback = "The server answered HTTP " + ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture) + ".";
+            string fallback = ApiRequestException.NoTitlePrefix + ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture) + ".";
             try
             {
                 string text = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -394,7 +570,7 @@ namespace Svitlo_Desktop.Services
                             string? message = value.GetString();
                             if (!string.IsNullOrWhiteSpace(message))
                             {
-                                return message.Length > MaxMessageLength ? message.Substring(0, MaxMessageLength) : message;
+                                return LimitMessage(message);
                             }
                         }
                     }

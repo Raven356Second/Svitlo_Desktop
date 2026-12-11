@@ -1,6 +1,6 @@
 # Svitlo_Api operations
 
-Administrator procedures for the API server (requirements FR-2, FR-28, Q24, Q25, Q26). Run every command in PowerShell on the API server unless stated otherwise.
+Administrator procedures for the API server (requirements FR-2, FR-28, FR-32, Q24, Q25, Q26). Run every command in PowerShell on the API server unless stated otherwise.
 
 ## 1. Configuration on the server
 
@@ -11,6 +11,7 @@ The API reads its secrets from machine-level environment variables, never from a
 | `ASPNETCORE_ENVIRONMENT` | `Production` |
 | `ConnectionStrings__Svitlo` | `Server=<sql-server>;Database=SvitloDesktop;Integrated Security=True;Encrypt=True` |
 | `Jwt__SigningKey` | A random key of at least 32 bytes, base64-encoded (see below) |
+| `Anthropic__ApiKey` | Optional. The Anthropic API key for Ask (FR-31). Without it, Ask answers 503 and everything else works |
 
 Create the signing key once and store it as a machine environment variable. Don't paste it anywhere else:
 
@@ -22,6 +23,19 @@ Remove-Variable key
 
 - Replacing the key signs everyone out of their current access token. The desktop app then renews its tokens automatically with its refresh token.
 - Without a key, the API refuses to start in any environment other than Development.
+
+Set the Anthropic key the same way, from a prompt so that it is not left in the PowerShell history:
+
+```powershell
+$secure = Read-Host -AsSecureString "Anthropic API key"
+[Environment]::SetEnvironmentVariable("Anthropic__ApiKey", [System.Net.NetworkCredential]::new("", $secure).Password, "Machine")
+Remove-Variable secure
+```
+
+- Restart the API afterwards. The API logs a warning at startup when no key is set.
+- Questions and the schedule data they need are sent to Anthropic. No login, account id or token is sent (FR-32).
+- The model is `Anthropic:Model` in `appsettings.json`, `claude-opus-5-5` by default. The limits are `RateLimits:AskPerMinute` (5 per account per minute), `RateLimits:AskPerAccountPerDay` (50) and `RateLimits:AskServerPerMinute` (20 for all accounts together) and `RateLimits:AskServerPerDay` (500 for all accounts together). `AskServerPerDay` is the hard cap on daily Anthropic spending: each question makes two Claude calls. Lower it to spend less.
+- On a developer machine, use user secrets instead: `dotnet user-secrets set "Anthropic:ApiKey" "<key>" --project Svitlo_Api`.
 
 The API runs under a group managed service account (Q24).
 - That account needs a SQL Server login with SELECT, INSERT, UPDATE and DELETE on the application tables, for example the `db_datareader` and `db_datawriter` roles.

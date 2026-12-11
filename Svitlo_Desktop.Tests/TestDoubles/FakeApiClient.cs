@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Svitlo_Contracts.Schedules;
 using Svitlo_Desktop.Dto;
 using Svitlo_Desktop.Services.Interfaces;
@@ -150,6 +151,40 @@ namespace Svitlo_Desktop.Tests.TestDoubles
             QueueSaves.Add(queue);
             await QueueSaveGate;
             ServerQueue = queue;
+        }
+
+        /// <summary>The events every Ask answer streams, in order.</summary>
+        public List<AskStreamEvent> AskEvents { get; } = new List<AskStreamEvent>();
+
+        /// <summary>When set, Ask throws it before streaming.</summary>
+        public Exception? AskFailure { get; set; }
+
+        /// <summary>Holds back every Ask event after the first until the task completes.</summary>
+        public Task AskGate { get; set; } = Task.CompletedTask;
+
+        /// <summary>The questions and queues sent to Ask, in order.</summary>
+        public List<(string Question, string Queue)> Asks { get; } = new List<(string Question, string Queue)>();
+
+        public async IAsyncEnumerable<AskStreamEvent> AskAsync(
+            string question,
+            string queue,
+            [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            Asks.Add((question, queue));
+            if (AskFailure != null)
+            {
+                throw AskFailure;
+            }
+
+            for (int index = 0; index < AskEvents.Count; index++)
+            {
+                if (index == 1)
+                {
+                    await AskGate.WaitAsync(cancellationToken);
+                }
+
+                yield return AskEvents[index];
+            }
         }
 
         private IEnumerable<VersionDto> Find(string queue, DateOnly date)

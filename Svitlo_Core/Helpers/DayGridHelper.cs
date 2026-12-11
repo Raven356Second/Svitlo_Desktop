@@ -44,6 +44,12 @@ namespace Svitlo_Core.Helpers
             return FormatBoundary(startBoundary) + "–" + FormatBoundary(endBoundary);
         }
 
+        /// <summary>Formats an interval as "HH:mm–HH:mm Kind", for example "08:00–11:30 Definite".</summary>
+        public static string FormatInterval(int startBoundary, int endBoundary, string kindName)
+        {
+            return FormatRange(startBoundary, endBoundary) + " " + kindName;
+        }
+
         /// <summary>
         /// Throws when the list does not hold exactly one state per cell of a day.
         /// </summary>

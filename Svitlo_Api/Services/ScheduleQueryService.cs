@@ -4,7 +4,7 @@ using Svitlo_Contracts.Schedules;
 
 namespace Svitlo_Api.Services
 {
-    /// <summary>Reads the shared versions for the history and diff views (FR-11, FR-13, FR-14).</summary>
+    /// <summary>Reads the shared versions for the history and diff views (FR-11, FR-13, FR-14) and for Ask (FR-32).</summary>
     public sealed class ScheduleQueryService
     {
         private readonly SvitloDbContext _db;
@@ -54,6 +54,26 @@ namespace Svitlo_Api.Services
                 return null;
             }
 
+            return ToDto(snapshot);
+        }
+
+        /// <summary>Returns the newest <paramref name="count"/> versions of the queue and date with their intervals, in <c>Version</c> order.</summary>
+        public async Task<IReadOnlyList<VersionDto>> GetLatestVersionsAsync(string queue, DateOnly date, int count, CancellationToken cancellationToken)
+        {
+            List<ScheduleSnapshot> snapshots = await _db.ScheduleSnapshots.AsNoTracking()
+                .Include(snapshot => snapshot.Intervals)
+                .Where(snapshot => snapshot.Queue == queue && snapshot.ScheduleDate == date)
+                .OrderByDescending(snapshot => snapshot.Version)
+                .Take(count)
+                .ToListAsync(cancellationToken);
+            return snapshots
+                .OrderBy(snapshot => snapshot.Version)
+                .Select(ToDto)
+                .ToList();
+        }
+
+        private static VersionDto ToDto(ScheduleSnapshot snapshot)
+        {
             List<IntervalDto> intervals = snapshot.Intervals
                 .OrderBy(interval => interval.StartCell)
                 .Select(interval => new IntervalDto(interval.StartCell, interval.EndCell, (IntervalKind)interval.Kind))

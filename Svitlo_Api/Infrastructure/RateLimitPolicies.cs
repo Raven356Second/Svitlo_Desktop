@@ -18,16 +18,27 @@ namespace Svitlo_Api.Infrastructure
 
         public const string ChangePassword = "change-password";
 
+        public const string Ask = "ask";
+
+        /// <summary>The problem title of every rejected request, so clients can show why.</summary>
+        public const string TooManyRequestsTitle = "Too many requests. Try again later.";
+
         public static IServiceCollection AddSvitloRateLimits(this IServiceCollection services)
         {
             services.AddOptions<RequestLimitsOptions>().BindConfiguration("RateLimits");
-            services.AddRateLimiter(options => options.RejectionStatusCode = StatusCodes.Status429TooManyRequests);
+            services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.OnRejected = (context, cancellationToken) => new ValueTask(
+                    Results.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: TooManyRequestsTitle).ExecuteAsync(context.HttpContext));
+            });
             services.AddOptions<RateLimiterOptions>().Configure<IOptions<RequestLimitsOptions>>((options, limits) =>
             {
                 RequestLimitsOptions values = limits.Value;
                 options.AddPolicy(Submit, context => FixedWindow(AccountOrAddress(context), values.SubmitPerMinute, TimeSpan.FromMinutes(1)));
                 options.AddPolicy(SignIn, context => FixedWindow(Address(context), values.SignInPerMinute, TimeSpan.FromMinutes(1)));
                 options.AddPolicy(ChangePassword, context => FixedWindow(AccountOrAddress(context), values.SignInPerMinute, TimeSpan.FromMinutes(1)));
+                options.AddPolicy(Ask, context => FixedWindow(AccountOrAddress(context), values.AskPerMinute, TimeSpan.FromMinutes(1)));
                 options.AddPolicy(Register, context => FixedWindow(Address(context), values.RegisterPerHour, TimeSpan.FromHours(1)));
             });
             return services;

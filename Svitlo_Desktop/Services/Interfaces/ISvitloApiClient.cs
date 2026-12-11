@@ -43,5 +43,13 @@ namespace Svitlo_Desktop.Services.Interfaces
         Task<string?> GetSelectedQueueAsync(CancellationToken cancellationToken);
 
         Task SetSelectedQueueAsync(string queue, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Asks a question about the stored schedule (FR-31) and streams the answer: <see cref="AskUnderstood"/> first, then
+        /// <see cref="AskText"/> pieces; a stream that stops early ends with <see cref="AskFailed"/>. Before the stream starts it
+        /// throws <see cref="Svitlo_Desktop.Exceptions.AskUnavailableException"/> when the server has no Anthropic key, and
+        /// otherwise fails like the other calls. The whole answer is limited to <c>Api:AskTimeoutSeconds</c>.
+        /// </summary>
+        IAsyncEnumerable<AskStreamEvent> AskAsync(string question, string queue, CancellationToken cancellationToken);
     }
 }

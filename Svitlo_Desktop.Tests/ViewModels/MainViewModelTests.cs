@@ -24,7 +24,8 @@ namespace Svitlo_Desktop.Tests.ViewModels
         private MainViewModel CreateViewModel()
         {
             AuthViewModel auth = new AuthViewModel(_api, NullLogger<AuthViewModel>.Instance);
-            return new MainViewModel(_api, _source, _cache, auth, _time, NullLogger<MainViewModel>.Instance);
+            AskViewModel ask = new AskViewModel(_api, NullLogger<AskViewModel>.Instance);
+            return new MainViewModel(_api, _source, _cache, auth, ask, _time, NullLogger<MainViewModel>.Instance);
         }
 
         private static IntervalDto Definite(int start, int end)
@@ -45,6 +46,41 @@ namespace Svitlo_Desktop.Tests.ViewModels
             }
 
             Assert.True(condition(), "The condition was not met in time.");
+        }
+
+        [Fact(DisplayName = "Gives the Ask panel the queue restored from the server")]
+        public async Task Initialize_SignedIn_PassesQueueToAsk()
+        {
+            _api.ServerQueue = "3.2";
+            MainViewModel viewModel = CreateViewModel();
+
+            await viewModel.InitializeAsync();
+
+            Assert.True(viewModel.IsSignedIn);
+            Assert.Equal("3.2", viewModel.Ask.Queue);
+        }
+
+        [Fact(DisplayName = "Stops a running Ask answer and enters limited mode when the user signs out during it")]
+        public async Task Ask_SignOut_StopsAndEntersLimitedMode()
+        {
+            _api.ServerQueue = "3.2";
+            MainViewModel viewModel = CreateViewModel();
+            await viewModel.InitializeAsync();
+            TaskCompletionSource gate = new TaskCompletionSource();
+            _api.AskGate = gate.Task;
+            _api.AskEvents.Add(new AskText("First "));
+            _api.AskEvents.Add(new AskText("second"));
+            viewModel.Ask.Question = "коли?";
+            Task asking = viewModel.Ask.AskCommand.ExecuteAsync(null);
+
+            await viewModel.SignOutCommand.ExecuteAsync(null);
+            gate.SetResult();
+            await asking;
+
+            Assert.Equal(ConnectionMode.NotSignedIn, viewModel.Mode);
+            Assert.False(viewModel.IsSignedIn);
+            Assert.False(viewModel.Ask.IsAsking);
+            Assert.Equal("First ", viewModel.Ask.AnswerText);
         }
 
         [Fact(DisplayName = "Selects today's Kyiv date when it is listed")]
