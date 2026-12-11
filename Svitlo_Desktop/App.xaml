@@ -11,7 +11,7 @@
         <converters:DateOnlyToTextConverter x:Key="DateOnlyToText" />
 
         <!-- Cell looks (FR-12) and diff markers (FR-14). -->
-        <SolidColorBrush x:Key="OnBrush" Color="#F1F3F4" />
+        <SolidColorBrush x:Key="OnBrush" Color="#E9EDF0" />
         <SolidColorBrush x:Key="DefiniteBrush" Color="#37474F" />
         <SolidColorBrush x:Key="PossibleBrush" Color="#9AA9B1" />
         <SolidColorBrush x:Key="AddedBrush" Color="#D32F2F" />
@@ -20,10 +20,93 @@
         <SolidColorBrush x:Key="CellBorderBrush" Color="#C7CDD1" />
         <SolidColorBrush x:Key="BannerBrush" Color="#FFF4E5" />
 
-        <Style x:Key="TimelineCellStyle" TargetType="Border">
-            <Setter Property="Height" Value="40" />
-            <Setter Property="Margin" Value="0.5,0" />
+        <!-- Window chrome. -->
+        <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#F3F5F7" />
+        <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="CardBorderBrush" Color="#E0E5E9" />
+        <SolidColorBrush x:Key="TextBrush" Color="#1F2A30" />
+        <SolidColorBrush x:Key="MutedTextBrush" Color="#66737B" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#1F6FD1" />
+        <SolidColorBrush x:Key="AccentHoverBrush" Color="#185BAD" />
+        <SolidColorBrush x:Key="TagBrush" Color="#EEF2F5" />
+        <SolidColorBrush x:Key="ErrorBrush" Color="#B23B3B" />
+
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource CardBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,14" />
+        </Style>
+
+        <Style x:Key="CardTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+
+        <Style x:Key="MutedTextStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+
+        <Style x:Key="FlatButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <!-- A style trigger, not a template one, so PrimaryButtonStyle's own hover colour wins. -->
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource TagBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource FlatButtonStyle}">
+            <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="18,5" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource AccentHoverBrush}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource AccentHoverBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="TagStyle" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource TagBrush}" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+        </Style>
+
+        <Style x:Key="TimelineCellStyle" TargetType="Border">
+            <Setter Property="Height" Value="52" />
+            <Setter Property="Margin" Value="1,0" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="BorderBrush" Value="{StaticResource CellBorderBrush}" />
             <Setter Property="Background" Value="{StaticResource OnBrush}" />
             <Setter Property="ToolTip" Value="{Binding Tooltip}" />
@@ -48,10 +131,11 @@
         </Style>
 
         <Style x:Key="LegendSwatchStyle" TargetType="Border">
-            <Setter Property="Width" Value="16" />
-            <Setter Property="Height" Value="16" />
-            <Setter Property="Margin" Value="12,0,4,0" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="14" />
+            <Setter Property="Margin" Value="14,0,6,0" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="BorderBrush" Value="{StaticResource CellBorderBrush}" />
         </Style>
     </Application.Resources>

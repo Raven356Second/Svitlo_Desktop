@@ -12,15 +12,29 @@ namespace Svitlo_Desktop.Tests.TestDoubles
 
         public int Fetches { get; private set; }
 
-        public Task<string> FetchAsync(IProgress<FetchProgress> progress, CancellationToken cancellationToken)
+        /// <summary>When set, the fetch reports a challenge and waits for this task; it then reports the challenge cleared, unless <see cref="Failure"/> is set (a check that timed out).</summary>
+        public Task? ChallengeGate { get; set; }
+
+        public async Task<string> FetchAsync(IProgress<FetchProgress> progress, CancellationToken cancellationToken)
         {
             Fetches++;
-            if (Failure != null)
+            if (ChallengeGate != null)
             {
-                return Task.FromException<string>(Failure);
+                progress.Report(FetchProgress.ChallengeShown);
+                await ChallengeGate;
             }
 
-            return Task.FromResult(Json ?? throw new InvalidOperationException("No JSON configured."));
+            if (Failure != null)
+            {
+                throw Failure;
+            }
+
+            if (ChallengeGate != null)
+            {
+                progress.Report(FetchProgress.ChallengeCleared);
+            }
+
+            return Json ?? throw new InvalidOperationException("No JSON configured.");
         }
     }
 }
