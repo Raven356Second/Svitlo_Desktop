@@ -286,7 +286,7 @@ Acceptance criteria:
 Related interactions: #5, #15, #30, #32, #35
 
 ### FR-6 Bot-protection challenge handling
-Requirement: The WebView2 control shall sit in a collapsible panel, collapsed by default. The panel expands only when the page loads without the schedule object. After the user completes the check, the data is read again within the same refresh.
+Requirement: The WebView2 control shall stay hidden, and the window has no control to show it (changed 2026-12-11: users do not need the page itself). It appears only when the page loads without the schedule object, under a note asking the user to complete the check, and hides again when the check is cleared. After the user completes the check, the data is read again within the same refresh.
 
 The system shall not:
 - change the user agent
@@ -298,8 +298,10 @@ Cookies that the site sets during normal browsing persist in the user data folde
 Acceptance criteria:
 - Given the schedule is delivered directly, When a refresh runs, Then the panel never becomes visible.
 - Given a check page, When the read script finds no schedule object, Then the panel expands and the status bar shows "Challenge – complete the check on the page".
+- Given the check is cleared, When the schedule object is found, Then the panel hides again.
 - Given the user completes the check, When the data becomes readable, Then the data is read, the panel collapses, and the refresh continues.
-- Given the challenge timeout passes, When the refresh stops, Then the panel stays expanded until the user collapses it or a later refresh succeeds.
+- Given the challenge timeout passes, When the refresh stops, Then the panel stays expanded, so the user can still complete the check and press Refresh, until a later refresh succeeds.
+- Given the panel is expanded, When a later refresh gets the schedule, with or without a check, Then the panel hides.
 - Given a code review, When the fetcher and code-behind are inspected, Then they contain no user-agent override, no cookie writes and no scripted interaction with challenge elements.
 Related interactions: #12, #13, #15, #32
 
@@ -428,6 +430,13 @@ Requirement: For the selected queue and date, the desktop app shall show:
 - SiteUpdatedAt
 
 By default the latest version is shown.
+
+Layout (2026-12-11): the window uses its space for the schedule rather than empty lists.
+- The timeline is the main element: cells at least 48 px high, with hour labels above them.
+- The intervals, and in diff mode the changed ranges, are shown as compact tags under the timeline that wrap to new lines. No list stretches to the window height.
+- Fetched and site-updated times are one small line under the tags.
+- The queue and date selectors, Refresh and the account buttons sit in one header bar. History is a side panel, and Ask fills the space under the schedule.
+
 Acceptance criteria:
 - Given the latest version has 08:00–11:30 Definite, When the date is selected, Then cells 16–22 have the Definite look and the list shows "08:00–11:30 Definite".
 - Given a Possible interval, When it is displayed, Then its look differs from both Definite and On.
@@ -755,7 +764,7 @@ Requirement: A signed-in user can type a question about the stored schedule in p
   - a line that shows how the question was understood, for example "Queue 3.1 · 12.12, 13.12 · 18:00–24:00 · outages", shown as soon as the API sends it
   - the answer text, which grows as it streams
   - A new question or Stop cancels the running answer. The API then cancels its request to Claude.
-- **Limited mode.** The panel is hidden in limited mode (FR-17), because the answer is built from the shared history on the server.
+- **Limited mode.** The panel is hidden in limited mode (FR-17), because the answer is built from the shared history on the server. When the user is not signed in, a small card takes its place, explains that signing in keeps the history and enables Ask, and has a Sign in button. In the other limited modes (server not configured or unavailable) neither is shown.
 Acceptance criteria:
 - Given a signed-in user and stored versions for queue 3.1, When the user asks "when is there no power tomorrow evening?", Then the understood-as line shows queue 3.1, tomorrow's date in Kyiv and an evening window, and the answer lists tomorrow's evening outages of the latest version.
 - Given a question in Ukrainian, When the answer streams, Then it is in Ukrainian. Given a question in English, Then it is in English.
@@ -916,7 +925,7 @@ These choices fill gaps FR-31 leaves open. Reviewers may object.
 - **Q10 (logs)** → The Event Log or `%LocalAppData%\Svitlo_Desktop\logs`, chosen by configuration. Refined by Q20. See NFR-4.
 - **Q11 (DST days)** → Wall-clock hour labels, always 48 cells. See FR-7, FR-12.
 - **Q12 (tomorrow)** → Every day in the data is stored under its own date. See FR-7, FR-11.
-- **Q13 (WebView placement)** → A collapsible panel, shown only for a check page. User data folder `%LocalAppData%\Svitlo_Desktop\WebView2`. Persisted cookies are accepted. See FR-5, FR-6.
+- **Q13 (WebView placement)** → A collapsible panel, shown only for a check page. Changed 2026-12-11: the window has no control to show the page; it appears only while a check is shown (FR-6). User data folder `%LocalAppData%\Svitlo_Desktop\WebView2`. Persisted cookies are accepted. See FR-5, FR-6.
 - **Q14 (user GUID)** → Superseded by accounts. The API creates a random GUID at registration and stores it with the login. A password change keeps it. The SID-based GUID (old FR-18) is removed. See FR-18, FR-22, FR-23.
 - **Q15 (database authentication)** → Architecture change:
   - A separate ASP.NET Core Web API (`Svitlo_Api`, .NET 10) in the same solution is the only component with database access. EF Core and SQL Server live only there.

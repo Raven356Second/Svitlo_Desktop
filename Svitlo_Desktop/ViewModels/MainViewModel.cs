@@ -346,6 +346,7 @@ namespace Svitlo_Desktop.ViewModels
             {
                 Progress<FetchProgress> progress = new Progress<FetchProgress>(OnFetchProgress);
                 json = await _source.FetchAsync(progress, CancellationToken.None);
+                IsBrowserPanelVisible = false;
             }
             catch (ScheduleFetchException ex)
             {
@@ -433,8 +434,8 @@ namespace Svitlo_Desktop.ViewModels
         {
             if (progress == FetchProgress.ChallengeShown)
             {
-                IsBrowserPanelVisible = true;
                 StatusText = "Challenge – complete the check on the page";
+                IsBrowserPanelVisible = true;
             }
             else if (progress == FetchProgress.ChallengeCleared)
             {
@@ -481,12 +482,6 @@ namespace Svitlo_Desktop.ViewModels
         {
             await _api.SignOutAsync(CancellationToken.None);
             EnterLimitedMode(ConnectionMode.NotSignedIn, null);
-        }
-
-        [RelayCommand]
-        private void ToggleBrowserPanel()
-        {
-            IsBrowserPanelVisible = !IsBrowserPanelVisible;
         }
 
         partial void OnSelectedQueueChanged(string? value)

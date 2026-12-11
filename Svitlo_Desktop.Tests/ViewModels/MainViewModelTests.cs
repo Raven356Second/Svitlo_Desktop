@@ -516,14 +516,47 @@ namespace Svitlo_Desktop.Tests.ViewModels
             Assert.Equal(ConnectionMode.NotSignedIn, viewModel.Mode);
         }
 
-        [Fact(DisplayName = "Shows the browser panel for a challenge and hides it once the toggle is pressed")]
-        public void ToggleBrowserPanel_FlipsVisibility()
+        [Fact(DisplayName = "Shows the page only while the site shows a bot check, and hides it once the check is cleared")]
+        public async Task Refresh_Challenge_ShowsPageUntilCleared()
         {
+            _cache.WriteQueue("1.1");
+            _api.IsConfigured = false;
             MainViewModel viewModel = CreateViewModel();
+            await viewModel.InitializeAsync();
+            Assert.False(viewModel.IsBrowserPanelVisible);
+            TaskCompletionSource gate = new TaskCompletionSource();
+            _source.ChallengeGate = gate.Task;
 
-            viewModel.ToggleBrowserPanelCommand.Execute(null);
+            Task refreshing = viewModel.RefreshCommand.ExecuteAsync(null);
+            await WaitUntilAsync(() => viewModel.IsBrowserPanelVisible);
+            Assert.Equal("Challenge – complete the check on the page", viewModel.StatusText);
+            gate.SetResult();
+            await refreshing;
+
+            await WaitUntilAsync(() => !viewModel.IsBrowserPanelVisible);
+        }
+
+        [Fact(DisplayName = "Keeps the page open after a check times out, and hides it when a later refresh succeeds without a check")]
+        public async Task Refresh_AfterTimedOutChallenge_HidesPageOnNextSuccess()
+        {
+            _cache.WriteQueue("1.1");
+            _api.IsConfigured = false;
+            MainViewModel viewModel = CreateViewModel();
+            await viewModel.InitializeAsync();
+            TaskCompletionSource gate = new TaskCompletionSource();
+            _source.ChallengeGate = gate.Task;
+            _source.Failure = ScheduleFetchException.TimedOut(TimeSpan.FromSeconds(30));
+
+            Task refreshing = viewModel.RefreshCommand.ExecuteAsync(null);
+            await WaitUntilAsync(() => viewModel.IsBrowserPanelVisible);
+            gate.SetResult();
+            await refreshing;
+            Assert.Equal("Timed out after 30 s", viewModel.StatusText);
             Assert.True(viewModel.IsBrowserPanelVisible);
-            viewModel.ToggleBrowserPanelCommand.Execute(null);
+
+            _source.ChallengeGate = null;
+            _source.Failure = null;
+            await viewModel.RefreshCommand.ExecuteAsync(null);
 
             Assert.False(viewModel.IsBrowserPanelVisible);
         }
